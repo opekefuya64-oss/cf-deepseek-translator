@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.9.1
+// @version      1.9.2
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -924,20 +924,24 @@
         --cfds-danger:#ff9eaa; --cfds-success:#94dfa9; --cfds-warn:#f6cc83;
         --cfds-submit-bg:#47351e; --cfds-submit-hover:#594224;
         --cfds-submit-border:#96703e; --cfds-submit-text:#ffe1a8;
-        color-scheme:dark; background-color:var(--cfds-page)!important; color:var(--cfds-text);
+        color-scheme:dark; background-color:var(--cfds-page)!important; background-image:none!important;
+        color:var(--cfds-text);
       }
       html[data-cfds-night] body {
-        background-color:var(--cfds-page)!important; color:var(--cfds-text)!important;
-        accent-color:var(--cfds-accent-text);
+        background-color:var(--cfds-page)!important; background-image:none!important;
+        color:var(--cfds-text)!important; accent-color:var(--cfds-accent-text);
       }
-      html[data-cfds-night] :is(#body,#pageContent,#footer) {
-        background-color:var(--cfds-page)!important;
+      html[data-cfds-night] :is(#body,#header,#pageContent,#footer) {
+        background-color:var(--cfds-page)!important; background-image:none!important;
       }
       html[data-cfds-night] :is(.problemindexholder,.problem-statement,.topic,.comments,.comment-content,
           .roundbox-content,.popup,.modal-content,.ui-widget-content,.ui-widget-header,.jqmWindow,
           #facebox .body,#facebox .footer,.submission-details,.userbox) {
         background-color:var(--cfds-panel)!important; color:var(--cfds-text)!important;
         border-color:var(--cfds-border)!important;
+      }
+      html[data-cfds-night] .collapsible-topic.collapsed .content .collapsible-topic-options::before {
+        background-image:linear-gradient(transparent,var(--cfds-panel))!important;
       }
       html[data-cfds-night] :is(.menu-list-container,.second-level-menu,.second-level-menu-list,
           .pagination .active,.pagination .page-index.active,.highlighted-row,.welldone,.alert-success) {
@@ -966,7 +970,9 @@
         background-color:var(--cfds-panel)!important; color:var(--cfds-text); border-color:var(--cfds-border)!important;
       }
       html[data-cfds-night] :is(.roundbox-lt,.roundbox-lb,.roundbox-rt,.roundbox-rb,
-          .datatable .lt,.datatable .lb,.datatable .rt,.datatable .rb) { background-image:none!important; }
+          .datatable .lt,.datatable .lb,.datatable .rt,.datatable .rb,.datatable .ilt,.datatable .irt) {
+        background-image:none!important;
+      }
       html[data-cfds-night] :is(.roundbox .titled,.roundbox .bottom-links,.spoiler-title,.sample-test .title,
           .ui-dialog-titlebar,.ac_odd,.ac_over) {
         background:var(--cfds-raised)!important; color:var(--cfds-text)!important;
