@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.13.0
+// @version      1.13.1
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -37,7 +37,7 @@
   const IDE_LANGS_CACHE_KEY = 'cfds.ide.langs.v1';
   const IDE_FONT_SIZE_KEY = 'cfds.ide.fontSize.v1';
   const IDE_TRANSFER_KEY = 'cfds.ide.transfer.v1';
-  const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['apple', 'Apple'], ['liquid', 'Liquid Glass']];
+  const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['liquid', 'Liquid Glass']];
   const glass = createLiquidGlass();
   startNightTheme();
   const SOUND_KEY = 'cfds.verdictSounds';
@@ -247,7 +247,7 @@ dialog :is(input[type=password],select),.topbar select {
 }
 dialog .style-options {margin-top:17px}
 dialog .style-options legend {margin-bottom:7px}
-dialog .style-options:first-of-type {display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+dialog .style-options:first-of-type {display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
 dialog .style-options:first-of-type label {
   position:relative;justify-content:center;font-size:12.5px;margin:0;padding:9px 2px;white-space:nowrap;
   border:none;background:var(--lg-neutral);color:var(--cfds-muted);transition:background .18s
@@ -282,7 +282,8 @@ dialog .forget {display:block;margin:5px 0 0 auto;padding:6px 2px}
 dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31px auto 0 0}
 @media(max-width:490px) {
   dialog form {padding:20px}
-  dialog .style-options:first-of-type {grid-template-columns:repeat(2,1fr)}
+  dialog .style-options:first-of-type {grid-template-columns:minmax(48px,.7fr) 1fr 1.2fr}
+  dialog .style-options:first-of-type label {font-size:12px;white-space:normal;overflow-wrap:anywhere;text-align:center}
   dialog .buttons:not(:has(:nth-child(3))) + .forget,dialog .forget {margin:9px 0 0}
 }
 .topbar {margin:9px 12px;flex-shrink:0;z-index:2;border-radius:26px}
@@ -527,6 +528,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
 
   function savedTheme() {
     const value = GM_getValue(THEME_KEY, 'classic');
+    if (value === 'apple') return 'liquid'; // Accept the retired theme without rewriting preferences on load.
     return uiThemes.some(([id]) => id === value) ? value : 'classic';
   }
   function applyTheme(theme) {
@@ -2382,26 +2384,6 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       --cfds-submit-bg:#fef7e0; --cfds-submit-hover:#feefc3; --cfds-submit-border:#f6d38a; --cfds-submit-text:#7a4100;
       --cfds-zh-bg:#e6f4ea; --cfds-zh-border:#a8dab5; --cfds-zh-text:#137333;
     }
-    html[data-cfds-theme="apple"] {
-      --cfds-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
-      --cfds-btn-radius:999px; --cfds-card-radius:14px; --cfds-field-radius:10px; --cfds-dialog-radius:18px;
-      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:8px 12px;
-      --cfds-toolbar-bg:rgba(245,245,247,.84); --cfds-toolbar-blur:blur(18px) saturate(180%);
-      --cfds-backdrop-blur:blur(8px);
-      --cfds-toolbar-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04);
-      --cfds-btn-shadow:0 1px 2px rgba(0,0,0,.05);
-      --cfds-dialog-shadow:0 24px 64px rgba(0,0,0,.18),0 4px 16px rgba(0,0,0,.07);
-      --cfds-brand-color:var(--cfds-text);
-      --cfds-panel:#f5f5f7; --cfds-raised:#ffffff; --cfds-code:#f5f5f7;
-      --cfds-border:rgba(60,60,67,.14); --cfds-control-border:rgba(60,60,67,.18);
-      --cfds-text:#1d1d1f; --cfds-muted:#6e6e73; --cfds-link:#0071e3;
-      --cfds-primary:#0071e3; --cfds-on-primary:#ffffff;
-      --cfds-accent-text:#0071e3; --cfds-accent-surface:rgba(0,113,227,.08); --cfds-accent-border:rgba(0,113,227,.24);
-      --cfds-focus:#0071e3; --cfds-backdrop:rgba(0,0,0,.32); --cfds-danger:#d70015;
-      --cfds-submit-bg:rgba(255,149,0,.12); --cfds-submit-hover:rgba(255,149,0,.18);
-      --cfds-submit-border:rgba(255,149,0,.28); --cfds-submit-text:#b25000;
-      --cfds-zh-bg:rgba(52,199,89,.11); --cfds-zh-border:rgba(52,199,89,.28); --cfds-zh-text:#1f7a38;
-    }
     @media screen {
       html[data-cfds-night] {
         --cfds-scheme:dark; --cfds-page:#101820; --cfds-panel:#18232d; --cfds-raised:#233240;
@@ -2545,26 +2527,6 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
         --cfds-dialog-shadow:0 12px 40px rgba(0,0,0,.55);
       }
       html[data-cfds-night][data-cfds-theme="antigravity"] ::selection { background:#334f7a; }
-      html[data-cfds-night][data-cfds-theme="apple"] {
-        --cfds-page:#141416; --cfds-panel:#1c1c1e; --cfds-toolbar-bg:rgba(28,28,30,.82);
-        --cfds-raised:#2c2c2e; --cfds-code:#161618;
-        --cfds-border:rgba(235,235,245,.13); --cfds-control-border:rgba(235,235,245,.20);
-        --cfds-text:#f5f5f7; --cfds-muted:#a1a1a6; --cfds-link:#409cff; --cfds-visited:#9ebdff;
-        --cfds-primary:#0a84ff; --cfds-on-primary:#ffffff;
-        --cfds-accent-text:#64b5ff; --cfds-accent-surface:rgba(10,132,255,.16); --cfds-accent-border:rgba(100,181,255,.34);
-        --cfds-focus:#409cff; --cfds-backdrop:rgba(0,0,0,.56);
-        --cfds-danger:#ff6961; --cfds-success:#30d158; --cfds-warn:#ffd60a;
-        --cfds-submit-bg:rgba(255,159,10,.18); --cfds-submit-hover:rgba(255,159,10,.26);
-        --cfds-submit-border:rgba(255,179,64,.40); --cfds-submit-text:#ffc466;
-        --cfds-zh-bg:rgba(48,209,88,.15); --cfds-zh-border:rgba(48,209,88,.34); --cfds-zh-text:#30d158;
-        --cfds-toolbar-shadow:0 4px 20px rgba(0,0,0,.28),inset 0 .5px 0 rgba(255,255,255,.06);
-        --cfds-btn-shadow:0 1px 2px rgba(0,0,0,.22),inset 0 .5px 0 rgba(255,255,255,.06);
-        --cfds-dialog-shadow:0 28px 72px rgba(0,0,0,.58),0 0 0 .5px rgba(255,255,255,.10);
-      }
-      html[data-cfds-night][data-cfds-theme="apple"] .cfds-line[data-cfds-v1] code {
-        background-color:rgba(255,255,255,.11)!important;
-      }
-      html[data-cfds-night][data-cfds-theme="apple"] ::selection { background:#0a84ff66; }
     }
   `;
   }
