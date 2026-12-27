@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.9.2
+// @version      1.10.0
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -18,6 +18,7 @@
 // @grant        GM.setClipboard
 // @grant        GM_xmlhttpRequest
 // @connect      api.deepseek.com
+// @connect      www.luogu.com.cn
 // @updateURL    none
 // @downloadURL  none
 // ==/UserScript==
@@ -27,6 +28,7 @@
   'use strict';
   const ENDPOINT = 'https://api.deepseek.com/chat/completions';
   const KEY = 'cfds.key', MODEL = 'cfds.model', CACHE = 'cfds.cache.v1';
+  const LUOGU_CACHE_KEY = 'cfds.luogu.v1';
   const STYLE_KEY = 'cfds.translationStyle';
   const NIGHT_KEY = 'cfds.nightMode';
   startNightTheme();
@@ -82,6 +84,153 @@
     url.hash = new URLSearchParams({'cfds-problem':problem.path}).toString();
     link.href = url.href;
     return link;
+  }
+
+  const luoguPending = new Map();
+  function luoguProblemId(problem) {
+    if (!problem) return null;
+    if (problem.scope === '/problemset' || problem.scope === '/contest/' + problem.contest) {
+      return 'CF' + problem.code;
+    }
+    return null;
+  }
+  function luoguProblemUrl(pid) {
+    return 'https://www.luogu.com.cn/problem/' + encodeURIComponent(pid);
+  }
+  function luoguCacheTtl(entry) {
+    if (!entry?.exists) return 12 * 3_600_000;
+    return entry.hasZh ? 7 * 86_400_000 : 86_400_000;
+  }
+  function readLuoguCache() {
+    const raw = GM_getValue(LUOGU_CACHE_KEY, []);
+    return Array.isArray(raw) ? raw : [];
+  }
+  function getLuoguCached(pid) {
+    const hit = readLuoguCache().find(item => Array.isArray(item) && item[0] === pid)?.[1];
+    if (!hit || typeof hit !== 'object' || typeof hit.exists !== 'boolean' || typeof hit.at !== 'number') return null;
+    if (Date.now() - hit.at >= luoguCacheTtl(hit)) return null;
+    return {exists:hit.exists, hasZh:hit.hasZh === true};
+  }
+  function putLuoguCache(pid, result) {
+    try {
+      const entry = {exists:result.exists === true, hasZh:result.hasZh === true, at:Date.now()};
+      const list = [[pid, entry], ...readLuoguCache().filter(item => Array.isArray(item) && item[0] !== pid)].slice(0, 256);
+      GM_setValue(LUOGU_CACHE_KEY, list);
+    } catch { /* Optional cache: storage exhaustion must not block Luogu lookup. */ }
+  }
+  function hasLuoguText(block) {
+    if (!block || typeof block !== 'object') return false;
+    return ['description','background','formatI','formatO','hint'].some(key => typeof block[key] === 'string' && block[key].trim());
+  }
+  function parseLuoguPayload(pid, payload) {
+    if (!payload || typeof payload !== 'object') throw new Error('洛谷返回了无法识别的响应');
+    if (payload.status === 404 || payload.template === 'error') return {exists:false, hasZh:false};
+    const problem = payload.data?.problem;
+    if (payload.status !== 200 || !problem || typeof problem.pid !== 'string'
+      || problem.pid.toUpperCase() !== pid.toUpperCase()) {
+      throw new Error('洛谷返回了无法识别的响应');
+    }
+    const zh = payload.data?.translations?.['zh-CN'];
+    const contenu = problem.contenu;
+    const hasZh = hasLuoguText(zh) || (/^zh/i.test(contenu?.locale || '') && hasLuoguText(contenu));
+    return {exists:true, hasZh};
+  }
+  function fetchLuoguStatus(pid) {
+    if (luoguPending.has(pid)) return luoguPending.get(pid);
+    const request = new Promise((resolve, reject) => {
+      try {
+        GM_xmlhttpRequest({
+          method:'GET',
+          url:luoguProblemUrl(pid),
+          anonymous:true,
+          redirect:'follow',
+          timeout:10000,
+          headers:{'x-lentille-request':'content-only', Accept:'application/json'},
+          onerror:() => reject(new Error('连接洛谷失败，请检查网络或访问权限')),
+          ontimeout:() => reject(new Error('检测洛谷超时')),
+          onabort:() => reject(new Error('检测洛谷已取消')),
+          onload:response => {
+            if (response.status === 404) { resolve({exists:false, hasZh:false}); return; }
+            if (response.status !== 200) {
+              reject(new Error('洛谷检测失败（HTTP ' + response.status + '）'));
+              return;
+            }
+            try {
+              resolve(parseLuoguPayload(pid, JSON.parse(response.responseText)));
+            } catch (error) {
+              reject(error instanceof SyntaxError ? new Error('洛谷返回了非 JSON 响应') : error);
+            }
+          },
+        });
+      } catch {
+        reject(new Error('请求未发出，请检查篡改猴对 www.luogu.com.cn 的访问权限'));
+      }
+    }).finally(() => {
+      luoguPending.delete(pid);
+    });
+    luoguPending.set(pid, request);
+    return request;
+  }
+  function luoguProblemControl(problem) {
+    const pid = luoguProblemId(problem);
+    if (!pid) return null;
+    const url = luoguProblemUrl(pid);
+    const makeChecking = () => {
+      const el = button('洛谷检测中…', 'luogu-btn');
+      el.disabled = true;
+      el.title = '正在检查洛谷是否收录 ' + pid;
+      return el;
+    };
+    const makeFound = hasZh => {
+      const el = make('a', hasZh ? '洛谷 · 有译文 ↗' : '洛谷 · 无译文 ↗', hasZh ? 'luogu-link has-zh' : 'luogu-link');
+      el.href = url;
+      el.target = '_blank';
+      el.rel = 'noopener noreferrer';
+      const detail = hasZh ? '含中文题面' : '暂无中文题面';
+      el.title = '洛谷已收录 ' + pid + '（' + detail + '），点击在新标签页打开';
+      el.setAttribute('aria-label', '打开洛谷 ' + pid + '（' + detail + '）');
+      return el;
+    };
+    const makeMissing = () => {
+      const el = button('洛谷未收录', 'luogu-btn missing');
+      el.title = '洛谷暂未收录 ' + pid + '（点击重新检测）';
+      el.setAttribute('aria-label', '洛谷暂未收录 ' + pid + '，点击重新检测');
+      el.addEventListener('click', () => check(true));
+      return el;
+    };
+    const makeFailed = message => {
+      const el = button('洛谷检测失败', 'luogu-btn retry');
+      el.title = (message || '检测失败') + '（点击重试，目标：' + url + '）';
+      el.setAttribute('aria-label', '洛谷检测失败，点击重试');
+      el.addEventListener('click', () => check(true));
+      return el;
+    };
+    let current = makeChecking();
+    function replace(next) {
+      const refocus = current.matches(':focus-visible') || current === current.getRootNode()?.activeElement;
+      current.replaceWith(next);
+      current = next;
+      if (refocus) current.focus();
+    }
+    async function check(force = false) {
+      if (!force) {
+        const cached = getLuoguCached(pid);
+        if (cached) {
+          replace(cached.exists ? makeFound(cached.hasZh) : makeMissing());
+          return;
+        }
+      }
+      if (force) replace(makeChecking());
+      try {
+        const result = await fetchLuoguStatus(pid);
+        putLuoguCache(pid, result);
+        if (current.isConnected) replace(result.exists ? makeFound(result.hasZh) : makeMissing());
+      } catch (error) {
+        if (current.isConnected) replace(makeFailed(error?.message));
+      }
+    }
+    queueMicrotask(() => { if (current.isConnected) check(false); });
+    return current;
   }
 
   function setupProblemPrefill() {
@@ -1049,9 +1198,13 @@
   }
   const skin = [
     ':host{all:initial;display:block;font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif;color:var(--cfds-text,#1e293b);color-scheme:var(--cfds-scheme,light);--accent:var(--cfds-primary,#134c52)}',
-    '*,*::before,*::after{box-sizing:border-box}button,select,input{font:inherit}button,.submit-link{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:6px;padding:5px 12px;background:var(--cfds-raised,white);color:var(--cfds-text,#20434a);cursor:pointer;font-weight:550}',
+    '*,*::before,*::after{box-sizing:border-box}button,select,input{font:inherit}button,.submit-link,.luogu-link{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:6px;padding:5px 12px;background:var(--cfds-raised,white);color:var(--cfds-text,#20434a);cursor:pointer;font-weight:550}',
     '.submit-link{background:var(--cfds-submit-bg,#fff2d6);border-color:var(--cfds-submit-border,#dcb56a);color:var(--cfds-submit-text,#713e12);font-weight:650;text-decoration:none}.submit-link:hover{background:var(--cfds-submit-hover,#ffe5ad)}',
-    'button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:hover{filter:brightness(.94)}button:focus-visible,.submit-link:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cfds-focus,#3b9aaf);outline-offset:2px}button:disabled{cursor:wait;opacity:.65}[hidden]{display:none!important}',
+    '.luogu-link{display:inline-flex;align-items:center;color:var(--cfds-link,#1f5c99);font-weight:600;text-decoration:none}.luogu-link:hover{filter:brightness(.94)}',
+    '.luogu-link.has-zh{background:var(--cfds-accent-surface,#eef7f5);border-color:var(--cfds-accent-border,#679b92);color:var(--cfds-accent-text,#224c4c);font-weight:650}',
+    '.luogu-btn.missing{background:transparent;border-style:dashed;color:var(--cfds-muted,#5a7072);font-weight:500}',
+    '.luogu-btn.retry{color:var(--cfds-danger,#a23226);border-color:var(--cfds-danger,#a23226)}',
+    'button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}button:hover{filter:brightness(.94)}button:focus-visible,.submit-link:focus-visible,.luogu-link:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cfds-focus,#3b9aaf);outline-offset:2px}button:disabled{cursor:wait;opacity:.65}[hidden]{display:none!important}',
     '.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:10px 14px;border:1px solid var(--cfds-border,#bad4d2);border-left:3px solid var(--cfds-accent-text,#267971);border-radius:6px;margin:8px 0 16px;background:var(--cfds-panel,#f5faf9)}',
     '.brand{font-weight:700;color:var(--cfds-accent-text,#224c4c)}.status{flex:1 1 140px;color:var(--cfds-muted,#41595b);font-size:12px}.status.error,.err{color:var(--cfds-danger,#a23226)}.actions{display:flex;gap:6px;flex-wrap:wrap}',
     'dialog{margin:auto;max-width:min(430px,92vw);width:430px;max-height:90vh;padding:24px;border:1px solid var(--cfds-border,#adcbc8);border-radius:12px;color:var(--cfds-text,#20353a);background:var(--cfds-panel,white);box-shadow:0 16px 60px #0005}',
@@ -1485,7 +1638,11 @@
     const visiblePanel = () => target.contains(state.panel) && !state.panel.hidden;
     if (kind === 'problem') {
       const problem = problemContext(location.pathname);
-      if (problem) actions.append(submitProblemLink(problem));
+      if (problem) {
+        actions.append(submitProblemLink(problem));
+        const luogu = luoguProblemControl(problem);
+        if (luogu) actions.append(luogu);
+      }
       const copyProblem = copyButton('复制题目', () => {
         const source = clipboardText(target);
         return visiblePanel() ? [source, clipboardText(state.panel)].join('\n\n') : source;
