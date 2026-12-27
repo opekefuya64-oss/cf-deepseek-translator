@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.13.1
+// @version      1.14.0
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -58,7 +58,7 @@
   function applySavedStyle() {
     applyStyle(document.documentElement, savedStyle());
   }
-  // Liquid Glass — keep each SVG fragment and its consumer in the same closed tree.
+  // Liquid Glass 2.0 — native navigation and closed plugin roots share the same material engine.
   function createLiquidGlass() {
     const optics = {rim:14, index:1.46, thickness:15, cacheSize:10, maxPixels:300000};
     const surfaces = new WeakMap(), mounted = new Map(), maps = new Map();
@@ -125,6 +125,184 @@ html[data-cfds-theme="liquid"] {
 @media (prefers-reduced-motion:no-preference) {
   html[data-cfds-theme="liquid"] :is(.cfds-night-toggle[data-cfds-v1],.cfds-comment-launch[data-cfds-v1],.cfds-full[data-cfds-v1] .cfds-sample-copy):active {transform:scale(.96)}
 }
+/* Each surface owns its fill. Do not filter data cells, math or glyphs. */
+@media screen {
+  html:root[data-cfds-theme="liquid"] {background:var(--cfds-page)!important}
+  html:root[data-cfds-theme="liquid"] body {background:transparent!important;color:var(--cfds-text);min-height:100vh}
+  html:root[data-cfds-theme="liquid"] :is(#body,#pageContent,#sidebar,.problemindexholder,.problemindexholder>.ttypography,.contestList,.menu-list-container:not([data-cfds-glass]),.second-level-menu,.comments .comment-content,.userbox,.roundbox-content) {
+    background:transparent!important
+  }
+  html:root[data-cfds-theme="liquid"] #body {min-width:0!important}
+  html:root[data-cfds-theme="liquid"] :is(#pageContent,#sidebar) {min-width:0}
+  html:root[data-cfds-theme="liquid"] :is(.cfds-submit-hint,.cfds-verdict-audio) {border-radius:15px;background:var(--lg-regular)!important}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .menu-box:not(.lg-lit) {--lg-x:-400px!important}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .second-level-menu-list {background:var(--lg-regular)!important}
+  html:root[data-cfds-theme="liquid"] :is(#header,#footer,.roundbox,.sidebox,.ui-dialog,.ui-widget-content,.jqmWindow,#facebox .content,.modal-content,
+      .popup,.ac_results,.submission-details,.notice,.userActivityRoundBox,.submit-form,.customtest,.contest-registration,
+      .enter-form,.register-form,.filterForm):not(.menu-box,.meta,.roundbox .roundbox,.sidebox form) {
+    background:var(--lg-halo),var(--lg-regular)!important;border:1px solid var(--lg-rim)!important;
+    border-radius:20px;box-shadow:var(--lg-frame);backdrop-filter:var(--lg-filter)
+  }
+  html:root[data-cfds-theme="liquid"] #header {
+    padding:7px 17px;box-sizing:border-box;margin:12px auto 9px!important;height:auto!important;
+    min-height:59px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px
+  }
+  html:root[data-cfds-theme="liquid"] #header>br,html:root[data-cfds-theme="liquid"] .menu-box>br,html:root[data-cfds-theme="liquid"] .menu-list-container>br {display:none}
+  html:root[data-cfds-theme="liquid"] #header>div:first-child {max-width:100%;margin:0!important}
+  html:root[data-cfds-theme="liquid"] #header>div:first-child img {max-width:100%;height:auto;max-height:57px;object-fit:contain}
+  html:root[data-cfds-theme="liquid"] #header .lang-chooser {margin:0!important;line-height:1.8;max-width:100%;margin-left:auto!important}
+  html:root[data-cfds-theme="liquid"] :is(.cfds-appearance,.cfds-night-toggle)[data-cfds-v1] {
+    cursor:pointer;font:550 12px/1.5 var(--cfds-font);margin-right:7px;padding:5px 12px;border-radius:99px;
+    color:var(--lg-blue);border:1px solid var(--cfds-border);background:var(--lg-field)!important;box-shadow:inset 0 1px var(--lg-rim)
+  }
+  html:root[data-cfds-theme="liquid"] .cfds-appearance[hidden],html:root[data-cfds-theme="liquid"] :is(.roundbox-lt,.roundbox-lb,.roundbox-rt,.roundbox-rb),
+  html:root[data-cfds-theme="liquid"] .datatable :is(.lt,.lb,.rt,.rb,.ilt,.irt,.ilb,.irb) {display:none!important}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.menu-box,[data-cfds-glass="nav"]) {
+    position:relative;height:auto!important;min-height:38px;padding:6px 10px!important;box-sizing:border-box;
+    display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 auto 4px!important;clear:both;
+    background:radial-gradient(230px 95px at var(--lg-x,16%) var(--lg-y,0%),var(--lg-catch),transparent),
+      linear-gradient(180deg,transparent,var(--lg-core) 30% 70%,transparent),var(--lg-halo),var(--lg-crystal)!important;
+    border:1px solid var(--lg-rim)!important;border-radius:25px!important;
+    box-shadow:var(--lg-frame),inset 0 -2px 4px var(--lg-shade),inset 2px 2px 4px var(--lg-edge);
+    backdrop-filter:blur(var(--lg-frost)) saturate(var(--lg-boost)) var(--lg-lens,blur(calc(var(--lg-frost) * 3)))
+  }
+  html:root[data-cfds-theme="liquid"] .menu-box .menu-list-container {margin:0!important;padding:0!important;flex:1 1 auto;min-width:0;height:auto!important;overflow:visible}
+  html:root[data-cfds-theme="liquid"] .menu-box form {float:none!important;margin:0 0 0 auto!important;max-width:100%}
+  html:root[data-cfds-theme="liquid"] .menu-box input.search {margin:0!important;width:132px;max-width:100%;box-sizing:border-box;padding:6px 12px!important;border-radius:99px}
+  html:root[data-cfds-theme="liquid"] :is(ul.menu-list,.second-level-menu,.second-level-menu-list) {
+    float:none!important;display:flex;flex-wrap:wrap;align-items:center;gap:3px;position:static!important;
+    height:auto!important;margin:0!important;padding:0!important;list-style:none;line-height:1.4
+  }
+  html:root[data-cfds-theme="liquid"] .second-level-menu,html:root[data-cfds-theme="liquid"] .second-level-menu-list:not(.second-level-menu *) {margin:8px 0 12px!important;gap:6px}
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list {width:fit-content;max-width:100%;padding:3px!important;box-sizing:border-box;
+    background:var(--lg-regular)!important;box-shadow:inset 0 1px var(--lg-rim);border-radius:17px}
+  html:root[data-cfds-theme="liquid"] .menu-box .menu-list-container .menu-list {background:transparent!important}
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) li {
+    float:none!important;background:none!important;padding:0!important;margin:0!important;border:0!important;line-height:1.45
+  }
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) a:not(.rated-user) {
+    display:inline-block;font:600 13px/1.42 var(--cfds-font);text-transform:none;letter-spacing:.01em;
+    text-decoration:none!important;padding:7px 11px!important;border-radius:99px!important;white-space:nowrap;
+    color:var(--cfds-text)!important;background:transparent!important;border:none!important
+  }
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list a:not(.rated-user) {font-size:12px;padding:5px 10px!important}
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list,.pagination) :is(.current,.active,.selected) a:not(.rated-user),
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) a[aria-current="page"],html:root[data-cfds-theme="liquid"] .pagination .page-index.active {
+    background:var(--lg-field)!important;color:var(--lg-blue)!important;
+    box-shadow:0 2px 7px var(--lg-shade),inset 0 1px var(--lg-rim);border-radius:99px
+  }
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list,.pagination) a:not(.rated-user):hover,
+  html:root[data-cfds-theme="liquid"] :is(.cfds-appearance,.cfds-night-toggle,.tag-box,.input-output-copier):hover {background:var(--lg-hover)!important}
+  html:root[data-cfds-theme="liquid"] :is(.roundbox,.datatable) :is(.caption,.bottom-links,.titled),html:root[data-cfds-theme="liquid"] :is(.topic .meta,.ui-dialog-titlebar,.ui-widget-header) {
+    border-color:var(--cfds-border)!important;background:var(--lg-stripe)!important;color:var(--cfds-text)!important
+  }
+  html:root[data-cfds-theme="liquid"] .roundbox .caption {padding:10px 14px;border-radius:19px 19px 0 0;font:650 15px/1.45 var(--cfds-font);color:var(--lg-blue)!important}
+  html:root[data-cfds-theme="liquid"] .roundbox .bottom-links {padding:8px 12px;border-radius:0 0 19px 19px}
+  html:root[data-cfds-theme="liquid"] #sidebar .roundbox {margin-bottom:14px}
+  html:root[data-cfds-theme="liquid"] #sidebar .roundbox>div:not([class]) {background-color:transparent!important}
+  html:root[data-cfds-theme="liquid"] :is(.countdown,.countdown-amount,.contest-state-phase,.contest-state-regular) {font-weight:700;font-variant-numeric:tabular-nums}
+  html:root[data-cfds-theme="liquid"] :is(.tag-box,.notice,.pagination,.spoiler-title,.input-output-copier) {border-radius:12px}
+  html:root[data-cfds-theme="liquid"] .pagination {padding:8px 12px;background:var(--lg-regular);width:fit-content;margin:14px auto;max-width:100%}
+  html:root[data-cfds-theme="liquid"] :is(#pageContent,#sidebar,.ui-dialog,#header,.menu-box) :is(input:not([type=hidden],[type=checkbox],[type=radio],[type=image],[type=range]),select,
+      button:not([data-cfds-v1],.ace_editor *),a.button,.tag-box,.input-output-copier) {
+    background-color:var(--lg-field)!important;border:1px solid var(--cfds-control-border)!important;
+    color:var(--cfds-text)!important;border-radius:14px;box-shadow:inset 0 1px var(--lg-rim);max-width:100%
+  }
+  html:root[data-cfds-theme="liquid"] .roundbox.sidebox :is(input[type=submit],button,select) {padding:5px 9px}
+  html:root[data-cfds-theme="liquid"] :is(#pageContent,#sidebar) :is(input[type=submit],.input-output-copier,a.button,button.submit) {
+    cursor:pointer;padding:5px 12px;border-radius:99px;background:var(--lg-field)!important;color:var(--lg-blue)!important;font-weight:600
+  }
+  html:root[data-cfds-theme="liquid"] :is(#pageContent,#sidebar) :is(input[type=submit],button.submit):not(:disabled):hover {background:var(--cfds-primary)!important;color:var(--cfds-on-primary)!important}
+  html:root[data-cfds-theme="liquid"] :is(form.submit-form,form.customtest,.enter-form,.register-form,.contest-registration):not(.sidebox *) {padding:14px;box-sizing:border-box}
+  html:root[data-cfds-theme="liquid"] :is(a,button,input,textarea,select,summary):focus-visible {outline:2px solid var(--cfds-focus);outline-offset:2px}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.topic,.problem-statement,.comments,.comment-table:not(.comments *),.blog-entry,.contest-description,.statement-content) {
+    box-sizing:border-box;border-radius:23px;padding:clamp(14px,1.7vw,26px);
+    background:var(--lg-halo),var(--lg-read)!important;color:var(--cfds-text);
+    border:1px solid var(--lg-rim)!important;box-shadow:var(--lg-frame);margin:0 0 20px!important
+  }
+  html:root[data-cfds-theme="liquid"] .problem-statement {font-size:15px;line-height:1.68;overflow-wrap:break-word}
+  html:root[data-cfds-theme="liquid"] .problem-statement>.header {padding:0 0 13px;margin:0 0 15px;border-bottom:1px solid var(--cfds-border);text-align:center}
+  html:root[data-cfds-theme="liquid"] .problem-statement>.header>.title,html:root[data-cfds-theme="liquid"] .topic>.title {font:650 21px/1.4 var(--cfds-font);letter-spacing:-.02em;margin-bottom:6px}
+  html:root[data-cfds-theme="liquid"] .problem-statement .header :is(.time-limit,.memory-limit,.input-file,.output-file) {font:13px/1.55 var(--cfds-font);color:var(--cfds-muted)}
+  html:root[data-cfds-theme="liquid"] .problem-statement .property-title {font-weight:600;margin-right:4px}
+  html:root[data-cfds-theme="liquid"] :is(.problem-statement .section-title,.cfds-full .cfds-heading) {font:650 16px/1.5 var(--cfds-font);color:var(--lg-blue);margin-top:14px}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.problem-statement,.topic,.comment-content) .cfds-full[data-cfds-v1] {background:transparent!important;border-color:var(--cfds-border)!important;box-shadow:none!important}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.problem-statement,.topic) :is(.input-specification,.output-specification,.sample-tests,.note,.content,.ttypography),
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.sample-test .input,.sample-test .output,.comments .comment-table,.comments .comment-table td,.sample-test pre>div,.userbox,.cfds-full code) {
+    background-color:transparent!important;border-color:var(--cfds-border)!important
+  }
+  html:root[data-cfds-theme="liquid"] .topic .info,html:root[data-cfds-theme="liquid"] .comment-table .info {color:var(--cfds-muted);margin-block:6px}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .topic .meta {background:var(--lg-stripe)!important;padding:7px 12px;border:0;border-radius:14px}
+  html:root[data-cfds-theme="liquid"] .comments .comment-content {border-left:2px solid var(--cfds-control-border);padding-left:12px;margin-bottom:12px}
+  html:root[data-cfds-theme="liquid"] .sample-test .title {font:600 13px/1.8 var(--cfds-font);border:1px solid var(--cfds-border)!important;
+    background:var(--lg-stripe)!important;border-radius:13px 13px 0 0;margin-top:8px;padding:5px 12px}
+  html:root[data-cfds-theme="liquid"] #pageContent .sample-test .input-output-copier {font:550 12px/1.2 var(--cfds-font);padding:3px 10px;float:right}
+  html:root[data-cfds-theme="liquid"] :is(.sample-test .input-output-copier,.cfds-sample-copy):is(:active,.copied,.success,[data-copied]) {color:var(--lg-green)!important;box-shadow:inset 0 0 0 1px var(--lg-green)!important}
+  html:root[data-cfds-theme="liquid"] :is(.ttypography,.problem-statement,.cfds-full,.sample-test,.submission-details,.comment-content) pre,
+  html:root[data-cfds-theme="liquid"] :is(pre.prettyprint,pre#program-source-text,.test-example-line,.CodeMirror,textarea:not(.ace_text-input,.CodeMirror *),.ace_editor.ace-chrome) {
+    background:var(--lg-code)!important;border-color:var(--cfds-border)!important;border-radius:12px;caret-color:var(--cfds-focus)
+  }
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .ace_editor.ace-chrome {background:color-mix(in srgb,#f8fbff 94%,transparent)!important;color:#171f30!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] :is(body,#body) .ace_editor.ace-chrome {background:var(--lg-code)!important;color:var(--cfds-text)!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome :is(.ace_gutter,.ace_comment) {color:var(--cfds-muted)!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome :is(.ace_keyword,.ace_storage,.ace_meta) {color:#dfbaff!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome :is(.ace_string,.ace_support) {color:#a0e8bd!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome :is(.ace_constant,.ace_numeric,.ace_entity) {color:#ffc77e!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome .ace_cursor {color:var(--cfds-text)!important}
+  html:root[data-cfds-theme="liquid"][data-cfds-night] .ace-chrome .ace_marker-layer .ace_selection {background:#37547e!important}
+  html:root[data-cfds-theme="liquid"] :is(.CodeMirror-scroll,.CodeMirror-gutters,.ace-chrome .ace_gutter) {background:var(--lg-stripe)!important}
+  html:root[data-cfds-theme="liquid"] :is(.ttypography,.problem-statement,.cfds-full,.sample-test,.submission-details) pre {padding:10px 14px;overflow:auto;text-align:left}
+  html:root[data-cfds-theme="liquid"] .sample-test pre {border-radius:0 0 13px 13px;margin:0 0 10px!important;border-top:0}
+  html:root[data-cfds-theme="liquid"] .sample-test pre .test-example-line-even {background-color:var(--lg-stripe)!important}
+  html:root[data-cfds-theme="liquid"] .sample-test pre .test-example-line:hover {background-color:var(--lg-hover)!important}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.datatable,table.problems:not(.datatable *),table.standings:not(.datatable *)) {
+    box-sizing:border-box;background:var(--lg-halo),var(--lg-table)!important;
+    border:1px solid var(--lg-rim)!important;border-radius:18px;box-shadow:var(--lg-frame);padding:2px
+  }
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .datatable :is(tr,td):is([bgcolor="white" i],[bgcolor="#ffffff" i],[style*="background-color: white" i],[style*="background: white" i],[style*="background-color: rgb(255, 255, 255)" i]):not(.accepted-problem,.rejected-problem,.highlighted-row,.frozen,.cell-frozen) {background-color:transparent!important}
+  html:root[data-cfds-theme="liquid"] .datatable>div:not(.caption),html:root[data-cfds-theme="liquid"] :is(body,#body) .datatable table,html:root[data-cfds-theme="liquid"] .datatable table>tbody {background:transparent!important}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) :is(td,th) {
+    border-color:var(--cfds-border)!important;border-width:0 0 1px!important;font-variant-numeric:tabular-nums
+  }
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) th {
+    background:var(--lg-stripe)!important;color:var(--cfds-text);font-weight:650;padding-block:9px
+  }
+  html:root[data-cfds-theme="liquid"] .datatable tr:first-child th:first-child {border-top-left-radius:15px}
+  html:root[data-cfds-theme="liquid"] .datatable tr:first-child th:last-child {border-top-right-radius:15px}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) td:not([bgcolor],[style*="background"],.accepted-problem,.rejected-problem,.frozen,.cell-frozen,.highlighted,.highlighted-row) {
+    background-color:transparent!important
+  }
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) tr:nth-child(2n):not([bgcolor],[style*="background"],.highlighted-row,.current,.highlighted,.my) {background-color:var(--lg-stripe)}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) tr:hover>td {box-shadow:inset 0 0 0 999px var(--lg-hover)}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) :is(tr.accepted-problem td,td.accepted-problem) {background-color:#26b77836!important}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) :is(tr.rejected-problem td,td.rejected-problem) {background-color:#f15c6333!important}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) :is(tr.highlighted-row,tr.highlighted,tr.my,tr.current) {background:var(--lg-hover)!important;outline:1px solid var(--cfds-accent-border)}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,table.problems,table.standings) :is(td.cell-frozen,td.frozen) {background-color:#e7af3936!important}
+  html:root[data-cfds-theme="liquid"] :is(.problems,.standings,.datatable) a:not(.rated-user,[class*="user-"]):hover {text-decoration:underline}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) :is(.roundbox,.standings) .roundbox:not(.sidebox,.menu-box,.datatable) {background:transparent!important;box-shadow:none;backdrop-filter:none}
+  html:root[data-cfds-theme="liquid"] :is(body,#body) .roundbox:has(> .datatable,> .problemindexholder) {background:transparent!important;box-shadow:none;backdrop-filter:none;border:none!important}
+  html:root[data-cfds-theme="liquid"] :is(.userbox,.title-photo img) {border-radius:16px}
+  html:root[data-cfds-theme="liquid"] :is(.datatable,.standings,.problems) .tags {color:var(--cfds-muted)}
+  html:root[data-cfds-theme="liquid"] #footer {padding:12px;margin-block:20px}
+  html:root[data-cfds-theme="liquid"][data-cfds-lite] :is([data-cfds-glass="nav"],.menu-box) {backdrop-filter:none}
+  html:root[data-cfds-theme="liquid"]:not([data-cfds-flat]) :is(.menu-list a,.second-level-menu-list a,.cfds-appearance,.input-output-copier,input[type=submit]) {
+    transition:background-color .18s,transform .3s cubic-bezier(.2,.82,.25,1.5)
+  }
+  html:root[data-cfds-theme="liquid"]:not([data-cfds-flat]) :is(.menu-list a,.second-level-menu-list a,.cfds-appearance,.input-output-copier,input[type=submit]):active {transform:scale(.96)}
+  html:root[data-cfds-theme="liquid"][data-cfds-flat] :is(.cfds-night-toggle,.cfds-comment-launch,.cfds-full .cfds-sample-copy)[data-cfds-v1] {transition:none;transform:none}
+}
+@media screen and (max-width:980px) {
+  html:root[data-cfds-theme="liquid"] #body {width:auto!important;margin-inline:8px!important}
+  html:root[data-cfds-theme="liquid"] #pageContent.content-with-sidebar {margin-right:0!important;width:auto!important;float:none!important}
+  html:root[data-cfds-theme="liquid"] #body:has(>#sidebar):has(>#pageContent) {display:flex;flex-direction:column}
+  html:root[data-cfds-theme="liquid"] #body>#sidebar {order:2;float:none!important;width:auto!important;display:grid;grid-template-columns:repeat(auto-fit,minmax(228px,1fr));gap:10px;align-items:start}
+  html:root[data-cfds-theme="liquid"] #body>#footer {order:3}
+  html:root[data-cfds-theme="liquid"] #body>* {min-width:0}
+  html:root[data-cfds-theme="liquid"] .datatable {overflow-x:auto;max-width:100%}
+  html:root[data-cfds-theme="liquid"] #header,html:root[data-cfds-theme="liquid"] .menu-box {width:100%}
+  html:root[data-cfds-theme="liquid"] .menu-list a:not(.rated-user) {padding:5px 8px!important}
+}
+@media print { html:root[data-cfds-theme="liquid"] [data-cfds-wall],html:root[data-cfds-theme="liquid"] .cfds-appearance {display:none!important} }
 `;
     const shadowCss = `
 /* This sheet exists only inside a mounted Liquid Glass root. */
@@ -134,7 +312,7 @@ html[data-cfds-theme="liquid"] {
   color:var(--cfds-text); box-shadow:var(--lg-shadow),inset 0 0 0 1px var(--lg-shade),inset 0 -2px 4px var(--lg-shade),inset 1px 2px 3px var(--lg-edge);
   background:linear-gradient(to bottom,transparent 3%,var(--lg-core) 26% 74%,transparent 97%),linear-gradient(155deg,var(--lg-sheen),transparent 41%,transparent 77%,var(--lg-inset)),var(--lg-tint);
   -webkit-backdrop-filter:blur(12px) saturate(140%);
-  backdrop-filter:blur(var(--lg-frost)) saturate(135%) var(--lg-lens,blur(8px));
+  backdrop-filter:blur(var(--lg-frost)) saturate(var(--lg-boost)) var(--lg-lens,blur(calc(var(--lg-frost) * 3)));
 }
 :is(.toolbar,.topbar,dialog)::before,:is(.toolbar,.topbar,dialog)::after {
   content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1
@@ -230,7 +408,7 @@ html[data-cfds-theme="liquid"] {
 dialog {
   position:fixed; inset:0; padding:0; width:486px;max-width:94vw;max-height:min(92vh,92dvh);
   background:linear-gradient(142deg,var(--lg-sheen),transparent 40%),var(--lg-modal);
-  backdrop-filter:blur(20px) saturate(150%);overflow:hidden;
+  backdrop-filter:var(--lg-deep);overflow:hidden;
   box-shadow:var(--lg-shadow),0 24px 72px -16px #0c182c40,inset 0 1px 2px var(--lg-edge);
 }
 dialog[open] {animation:lg-in .34s cubic-bezier(.18,.85,.23,1.09)}
@@ -341,6 +519,64 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
 .toolbar .luogu-btn,.toolbar .luogu-link {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2019%209%205l7%2014zM12%2011l3-5%207%2013h-6M6%2012h6%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
 .toolbar .actions button:not([class]) {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%209h11v12H9zM15%206V3H4v12h2%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
 .toolbar .config-btn {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%207h3m6%200h9M3%2017h9m6%200h3M6%207a3%203%200%201%200%206%200%203%203%200%201%200-6%200M12%2017a3%203%200%201%200%206%200%203%203%200%201%200-6%200%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+/* Liquid Glass settings and full-screen workspace */
+dialog:has(.lg-prefs[open]) {width:560px}
+dialog .lg-prefs {margin:15px 0 0;padding:12px 14px;background:var(--lg-stripe);border-radius:18px}
+dialog .lg-prefs [hidden] {display:none!important}
+dialog .lg-prefs summary {cursor:pointer;font-size:13px;font-weight:600;color:var(--lg-blue);padding:3px 0}
+dialog .lg-prefs details {padding:7px 0;border-top:1px solid var(--cfds-border)}
+dialog .lg-prefs details summary {color:var(--cfds-text)}
+dialog .lg-prefs .lg-row {display:flex;align-items:center;justify-content:space-between;margin:9px 0;font-size:13px;font-weight:450;gap:8px}
+dialog .lg-row span:first-child {min-width:86px}
+dialog .lg-row input[type=color] {cursor:pointer;min-width:40px;width:100%;height:28px;border:1px solid var(--cfds-border);background:var(--lg-field);padding:2px 5px;border-radius:9px}
+dialog .lg-row input[type=color]+button {white-space:nowrap;padding:5px 12px}
+dialog .lg-row select {width:54%;font-size:13px;padding:5px 10px}
+dialog .lg-row input[type=range] {min-width:38px;flex:1;accent-color:var(--lg-blue);margin:0;cursor:pointer;background:none;padding:0;border:0}
+dialog .lg-row .lg-num {width:42px;text-align:right;color:var(--cfds-muted);font-variant-numeric:tabular-nums}
+dialog .lg-preview {position:relative!important;inset:auto!important;z-index:0!important;width:100%;height:66px;border-radius:13px;box-shadow:var(--lg-frame)}
+dialog .lg-strip {display:flex;gap:5px;margin:9px 0;flex-wrap:wrap}
+dialog .lg-strip button {min-width:49px;flex:1;padding:2px 2px 4px!important;display:block;font-size:11px;border-radius:11px;line-height:1.5}
+dialog .lg-strip button::before {content:"";display:block;border-radius:9px;margin-bottom:3px;width:100%;height:28px;background:var(--paper) center / cover}
+dialog .lg-strip button[aria-pressed=true] {outline:2px solid var(--cfds-focus);background:var(--lg-field)}
+dialog .lg-actions {display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+dialog .lg-actions button {flex:1;padding:5px 8px;white-space:nowrap;font-size:12px}
+dialog .lg-tip {font-size:12px;line-height:1.55;margin:6px 0 9px;color:var(--cfds-muted)}
+dialog .lg-prefs .lg-tip {margin-bottom:12px}
+dialog .lg-note:not(:empty) {margin-top:8px;color:var(--lg-blue)}
+dialog .lg-delete {color:var(--cfds-danger)}
+dialog form:has(.lg-prefs[open]) .buttons {position:sticky;bottom:-14px;background:var(--lg-modal);backdrop-filter:var(--lg-filter);border-radius:22px;padding:5px;z-index:2}
+dialog form:has(.lg-prefs[open]) .buttons + .forget {position:static;margin:12px 0 0 auto}
+:host([data-cfds-glass="ide"]) {background:var(--cfds-page)}
+.workspace {margin:1px 12px 12px;overflow:visible}
+.right-pane,.code-area,.splitter {background:transparent}
+.left-pane,.runner,.editor-wrap {box-shadow:var(--lg-frame);border:1px solid var(--lg-rim);overflow:hidden;border-radius:19px}
+.left-pane {background:var(--lg-halo),var(--lg-read)}
+.editor-wrap {background:var(--lg-code);backdrop-filter:var(--lg-deep);border-radius:19px 19px 0 0;border-bottom:0}
+.editor-wrap:focus-within {box-shadow:var(--lg-frame),inset 0 0 0 1px var(--cfds-accent-border)}
+.editor-status {background:var(--lg-code);border-radius:0 0 17px 17px;padding:5px 14px}
+.code-area,.io-box {caret-color:var(--cfds-focus)}
+.code-area::selection,.io-box::selection {background:#236ccc;color:#fff}
+.code-area::placeholder,.io-box::placeholder {color:var(--cfds-muted);opacity:1}
+.gutter,.pane-head,.tab-bar,.statement-scroll .sample-test .title {background:var(--lg-stripe)}
+.pane-head {padding:9px 15px;font-weight:600;color:var(--cfds-text)}
+.statement-scroll {padding:16px 22px}
+.statement-scroll .section-title,.statement-scroll .cfds-heading {color:var(--lg-blue)}
+.runner {margin-top:9px;background:var(--lg-halo),var(--lg-regular);backdrop-filter:var(--lg-filter)}
+.io-box,.statement-scroll pre {background:var(--lg-code);box-shadow:inset 0 1px 2px var(--lg-shade)}
+.tab.active {background:var(--lg-field);box-shadow:inset 0 1px var(--lg-rim)}
+.tab .dot.pass {color:var(--lg-green)}
+.io-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+.io-col {min-width:0}
+.splitter {width:12px}
+.splitter::after {inset:calc(50% - 25px) 4px;background:var(--lg-field);box-shadow:0 0 0 1px var(--lg-shade)}
+@media(max-width:780px) {
+  .workspace {gap:8px;margin:0 6px 6px}
+  .io-grid {grid-template-columns:minmax(0,1fr)}
+  .statement-scroll {padding:10px 14px}
+}
+:host([data-cfds-flat]) :is(button,a,.splitter)::after,:host([data-cfds-flat]) :is(button,a):is(:active,:hover) {transform:none!important}
+:host([data-cfds-still]) *,:host([data-cfds-still]) *::after,:host([data-cfds-still]) dialog::backdrop {animation:none!important;transition:none!important}
+:host([data-cfds-lite]) :is(.topbar,.toolbar,dialog,dialog::backdrop) {backdrop-filter:none;-webkit-backdrop-filter:none}
 `;
 
     // Rounded rectangle = the inner rectangle swept by a circle of radius r.
@@ -398,7 +634,8 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       filter.append(image,offset);
       svg.append(filter);
       root.append(svg);
-      let timer, revision = 0, last = '';
+      let timer, revision = 0, last = '', strength = 0;
+      const setPower = () => offset.setAttribute('scale',strength * current.power / 100);
       const clear = () => el.style.removeProperty('--lg-lens');
       image.addEventListener('error',() => { last = ''; clear(); },{signal});
       async function update() {
@@ -422,7 +659,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
           // Percent sizing of feImage can resolve against a zero-size SVG viewport.
           image.setAttribute('width',w);
           image.setAttribute('height',h);
-          offset.setAttribute('scale',2 * Math.min(optics.thickness,r * .75));
+          strength = 2 * Math.min(optics.thickness,r * .75); setPower();
           image.setAttribute('href',url);
           el.style.setProperty('--lg-lens','url(#' + id + ')');
           last = [w,h,r].join('/');
@@ -444,6 +681,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       signal.addEventListener('abort',() => {
         clearTimeout(timer); observer.disconnect(); clear(); svg.remove();
       },{once:true});
+      return setPower;
     }
 
     function illumination(el, signal) {
@@ -473,41 +711,484 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       },{once:true});
     }
 
+    // One record per appearance. A single write keeps the picture and crop together.
+    const palettes = {
+      Mist:'#aac3de', Sage:'#9fc6be', Peach:'#e6b9ac', Midnight:'#253958', Frost:'#d2dbe7'
+    };
+    const names = {Mist:'雾蓝', Sage:'青瓷', Peach:'杏粉', Midnight:'深蓝', Frost:'银灰'};
+    const presets = {immersive:'沉浸', balanced:'均衡', focus:'专注', lite:'低性能', custom:'自定义'};
+    const ranges = {
+      light:['壁纸亮度',40,135], soft:['壁纸模糊',0,22,'px'], color:['壁纸饱和度',0,165], veil:['环境遮罩',0,70],
+      clear:['玻璃透明度',5,80], blur:['玻璃模糊',0,24,'px'], power:['边缘折射',0,150],
+      edge:['边缘高光',0,100], depth:['阴影强度',0,100], mix:['色彩融合',0,100],
+      read:['题面与博客',5,48], code:['代码区',3,36], table:['数据表格',5,46], zoom:['壁纸缩放',100,200]
+    };
+    function defaults(dark, preset = 'immersive') {
+      const base = {preset, paper:dark ? 'Midnight' : 'Mist', photo:'', busy:false, solid:'#bcb2dc', fit:'cover', pos:'50% 50%', zoom:100,
+        light:100, soft:0, color:100, veil:0, clear:60, blur:11, power:100,
+        edge:76, depth:54, mix:62, read:dark ? 25 : 31, code:16, table:24,
+        guard:true, shine:true, spring:true, lens:true, still:false};
+      if (preset === 'balanced') Object.assign(base,{clear:46,read:20,code:11,table:17,blur:14,power:70,veil:24});
+      if (preset === 'focus') Object.assign(base,{clear:24,read:9,code:6,table:10,blur:16,veil:41,shine:false,still:true,lens:false});
+      if (preset === 'lite') Object.assign(base,{clear:26,read:14,code:9,table:12,blur:0,soft:0,veil:32,shine:false,still:true,lens:false});
+      return base;
+    }
+    const profileKey = dark => 'cfds.glass.' + (dark ? 'dark' : 'light') + '.v1';
+    const positions = ['50% 50%','50% 0%','50% 100%','0% 50%','100% 50%'];
+    function profile(dark) {
+      const p = defaults(dark), raw = GM_getValue(profileKey(dark),null);
+      if (!raw || typeof raw !== 'object') return p;
+      for (const [key,[,min,max]] of Object.entries(ranges)) {
+        if (Number.isFinite(raw[key])) p[key] = Math.min(max,Math.max(min,Math.round(raw[key])));
+      }
+      for (const key of Object.keys(p)) if (typeof p[key] === 'boolean' && typeof raw[key] === 'boolean') p[key] = raw[key];
+      if (typeof raw.photo === 'string' && raw.photo.length <= 1600000 && raw.photo.length % 4 === 3 && /^data:image\/jpeg;base64,\/9j\/[a-z0-9+/]+={0,2}$/i.test(raw.photo)) p.photo = raw.photo;
+      if (typeof raw.solid === 'string' && /^#[a-f0-9]{6}$/i.test(raw.solid)) p.solid = raw.solid;
+      if (Object.keys(palettes).includes(raw.paper) || raw.paper === 'solid' || (p.photo && raw.paper === 'local')) p.paper = raw.paper;
+      if (positions.includes(raw.pos)) p.pos = raw.pos;
+      if (raw.fit === 'contain') p.fit = 'contain';
+      if (Object.keys(presets).includes(raw.preset)) p.preset = raw.preset;
+      return p;
+    }
+
+    // Decode only our own re-encoded JPEG. A canvas also works with a restrictive img-src.
+    function drawPhoto(canvas, src) {
+      let binary;
+      try { binary = atob(src.slice(src.indexOf(',')+1)); }
+      catch { canvas.remove(); return; }
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < bytes.length; ++i) bytes[i] = binary.charCodeAt(i);
+      createImageBitmap(new Blob([bytes],{type:'image/jpeg'})).then(bitmap => {
+        try {
+          if (!canvas.isConnected) return;
+          canvas.width = bitmap.width; canvas.height = bitmap.height;
+          canvas.getContext('2d').drawImage(bitmap,0,0);
+        } finally { bitmap.close(); }
+      }).catch(() => canvas.remove());
+    }
+    function protectPhoto(p) {
+      return p.guard && p.paper === 'local' && p.busy;
+    }
+    function wallpaper() {
+      const host = document.createElement('div');
+      host.setAttribute('aria-hidden','true');
+      host.setAttribute('data-cfds-v1','');
+      host.setAttribute('data-cfds-wall','');
+      const root = host.attachShadow({mode:'closed'});
+      const layer = document.createElement('div'), mask = document.createElement('div');
+      root.append(layer,mask);
+      let picture, paper;
+      return {host, paint(p, dark) {
+        // Do not expose a selected file, its name or a data URL in page CSS.
+        const fill = p.paper === 'solid' ? p.solid : palettes[p.paper] || (dark ? palettes.Midnight : palettes.Frost);
+        host.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:-1;overflow:hidden;display:block;contain:strict;background:' +
+          fill;
+        const soft = p.paper === 'local' ? Math.max(p.soft,protectPhoto(p) && p.preset !== 'lite' ? 10 : 0) : 0;
+        const margin = soft * 2;
+        layer.style.cssText = 'position:absolute;inset:-' + margin + 'px;transform-origin:' + p.pos +
+          ';transform:scale(' + p.zoom / 100 + ');filter:brightness(' + p.light + '%) saturate(' + p.color + '%) blur(' + soft + 'px)';
+        if (picture !== p.photo || paper !== p.paper) {
+          layer.replaceChildren();
+          paper = p.paper; picture = p.photo;
+          if (paper === 'local' && picture) {
+            const canvas = document.createElement('canvas');
+            layer.append(canvas);
+            drawPhoto(canvas,picture);
+          }
+        }
+        if (p.paper !== 'local') {
+          layer.style.transform = 'none';
+          if (p.light === 100 && p.color === 100) layer.style.filter = 'none';
+        }
+        if (layer.firstChild) {
+          layer.style.background = dark ? '#121b34' : '#dfebfa';
+          layer.firstChild.style.cssText = 'display:block;width:100%;height:100%;object-fit:' + p.fit + ';object-position:' + p.pos;
+        } else layer.style.background = fill;
+        mask.style.cssText = 'position:absolute;inset:0;background:' + (dark ? '#050b20' : '#f0f6ff') +
+          ';opacity:' + Math.max(p.veil, protectPhoto(p) ? (p.preset === 'lite' ? 54 : 26) : p.guard && p.paper === 'local' ? 15 : 0) / 100;
+      }};
+    }
+    const opaque = matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce), (prefers-contrast: more)');
+    const quiet = matchMedia('(prefers-reduced-motion: reduce)');
+    const isNight = () => document.documentElement.hasAttribute('data-cfds-night');
+    const vars = document.createElement('style');
+    let background, current, draft, ready = false, appearanceButton, repairNight;
+    function materials(p, dark) {
+      const solid = opaque.matches, slow = p.preset === 'lite', busy = protectPhoto(p);
+      const filter = n => solid || slow || !n ? 'none' : 'blur(' + n + 'px) saturate(' + (100+p.mix*.64) + '%)';
+      const tint = dark ? '16,24,43' : '250,253,255';
+      // Alpha floors bound the worst case even over pure black or white images.
+      const panel = (clear, floor) => 'rgba(' + tint + ',' + (solid ? 1 : Math.max(1-clear/100,p.guard ? floor : .39)) + ')';
+      const a = (solid ? 0 : p.edge/100) * (dark ? .54 : 1), b = solid ? 0 : p.depth/100;
+      const props = {
+        crystal:panel(p.clear+4,.35), regular:panel(p.clear*.7,dark ? .64 : .58),
+        read:panel(p.read,busy ? .82 : dark ? .71 : .65), table:panel(p.table,busy ? .84 : dark ? .74 : .69), code:panel(p.code,busy ? .89 : .8),
+        tint:panel(p.clear+9,.29),core:panel(p.clear+10,.27),modal:panel(p.clear*.28,.8),
+        rim:'rgba(255,255,255,' + a + ')', edge:'rgba(255,255,255,' + a + ')',
+        sheen:'rgba(255,255,255,' + a*.58 + ')', catch:'rgba(255,255,255,' + a*.78 + ')',
+        shade:'rgba(13,28,56,' + b*(dark ? .6 : .25) + ')',
+        shadow:'0 1px 3px rgba(6,23,69,' + b*.12 + '),0 12px 32px -12px rgba(10,26,69,' + b*(dark ? .76 : .4) + ')',
+        frame:'var(--lg-shadow),inset 0 1px 1px var(--lg-rim),inset 0 -1px 1px var(--lg-shade)',
+        filter:filter(p.blur), deep:filter(p.blur*1.4), frost:(slow ? 0 : p.blur*.22) + 'px',
+        boost:(100+p.mix*.65) + '%',
+        halo:'linear-gradient(148deg,var(--lg-sheen),transparent 18%,transparent 82%,var(--lg-sheen))',
+        stripe:dark ? '#b8d3ff0e' : '#7498c611', hover:dark ? '#74c7ff2c' : '#3399ff21',
+        wash:p.mix*.22 + '%'
+      };
+      return 'html:root[data-cfds-theme="liquid"]{' + Object.entries(props).map(([k,v]) => '--lg-'+k+':'+v).join(';') + '}';
+    }
+    function refresh() {
+      if (!enabled) return;
+      const dark = isNight();
+      current = draft?.dark === dark ? draft.p : profile(dark);
+      if (!vars.isConnected) (document.head || document.documentElement).append(vars);
+      const css = materials(current,dark);
+      if (css !== vars.textContent) vars.textContent = css;
+      if (!opaque.matches && !background) {
+        background = wallpaper();
+        document.documentElement.append(background.host);
+      }
+      if (opaque.matches) { background?.host.remove(); background = null; }
+      background?.paint(current,dark);
+      const root = document.documentElement;
+      root.toggleAttribute('data-cfds-still',current.still || quiet.matches || opaque.matches);
+      root.toggleAttribute('data-cfds-flat',!current.spring || root.hasAttribute('data-cfds-still'));
+      root.toggleAttribute('data-cfds-lite',current.preset === 'lite' || opaque.matches);
+      for (const item of mounted.values()) item.update();
+    }
+    function watchMedia() { if (enabled) refresh(); }
+    function nativeNav() {
+      if (!enabled || !ready) return;
+      const nav = document.querySelector('.menu-box,nav.menu-list') || document.querySelector('.menu-list-container');
+      if (nav && !mounted.has(nav)) { surfaces.set(nav,{el:nav,kind:'nav'}); mount(nav); }
+    }
+
+    // Reject oversized rasters before the browser allocates a decoded bitmap.
+    function dimensions(bytes, type) {
+      const view = new DataView(bytes.buffer);
+      const tag = i => String.fromCharCode(...bytes.subarray(i,i+4));
+      if (type === 'image/png' && view.getUint32(0) === 0x89504e47 && view.getUint32(4) === 0x0d0a1a0a && tag(12) === 'IHDR') {
+        return [view.getUint32(16),view.getUint32(20)];
+      }
+      if (type === 'image/webp' && tag(0) === 'RIFF' && tag(8) === 'WEBP') {
+        if (tag(12) === 'VP8X') return [24,27].map(i => (view.getUint32(i-1,true) >>> 8)+1);
+        if (tag(12) === 'VP8 ') return [26,28].map(i => view.getUint16(i,true)&16383);
+        if (tag(12) === 'VP8L' && bytes[20] === 47) {
+          const size = view.getUint32(21,true);
+          return [(size&16383)+1,((size>>>14)&16383)+1];
+        }
+      }
+      if (type === 'image/jpeg' && view.getUint16(0) === 0xffd8) {
+        let i = 2;
+        while (i+8 < bytes.length && bytes[i] === 255) {
+          while (bytes[i] === 255) ++i;
+          const marker = bytes[i++], size = view.getUint16(i);
+          if (size < 2 || marker === 0xda || marker === 0xd9) break;
+          if (marker >= 0xc0 && marker <= 0xcf && ![0xc4,0xc8,0xcc].includes(marker)) {
+            return [view.getUint16(i+5),view.getUint16(i+3)];
+          }
+          i += size;
+        }
+      }
+      return [0,0];
+    }
+
+
+    async function compress(file) {
+      if (file.size > 12*1024*1024) throw Error('图片超过 12 MB，请选择较小的文件。');
+      let width, height;
+      try {
+        const header = new Uint8Array(await file.slice(0,1024*1024).arrayBuffer());
+        [width,height] = dimensions(header,file.type);
+      } catch {}
+      if (!width || !height) throw Error('请选择有效的 JPEG、PNG 或 WebP 图片。');
+      if (width*height > 48000000 || Math.max(width,height) > 16384) throw Error('图片过大，请使用 4800 万像素、单边 16384 以内的图片。');
+      let image;
+      try { image = await createImageBitmap(file); }
+      catch { throw Error('图片解码失败，请更换文件。'); }
+      const canvas = document.createElement('canvas');
+      try {
+        if (!image.width || !image.height || image.width*image.height > 48000000) throw Error('请使用 4800 万像素以内的图片。');
+        let ratio = Math.min(1,2048/Math.max(image.width,image.height));
+        // A single small sample detects busy backgrounds even when their average is neutral.
+        canvas.width = 96; canvas.height = 54;
+        const ctx = canvas.getContext('2d',{willReadFrequently:true});
+        ctx.drawImage(image,0,0,96,54);
+        const data = ctx.getImageData(0,0,96,54).data;
+        let edges = 0;
+        for (let i = 96*4; i < data.length; i += 4) {
+          const delta = j => Math.abs(data[i]-data[j])+Math.abs(data[i+1]-data[j+1])+Math.abs(data[i+2]-data[j+2]);
+          if (delta(i-4) > 185 || delta(i-384) > 185) ++edges;
+        }
+        const busy = edges > 96*54*.22;
+        for (const quality of [.87,.76,.66]) {
+          canvas.width = Math.max(1,Math.round(image.width*ratio));
+          canvas.height = Math.max(1,Math.round(image.height*ratio));
+          ctx.fillStyle = '#cddbf3'; ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(image,0,0,canvas.width,canvas.height);
+          const photo = canvas.toDataURL('image/jpeg',quality);
+          if (photo.startsWith('data:image/jpeg;base64,') && photo.length <= 1600000) return {photo,busy};
+          ratio *= .8;
+        }
+        throw Error('图片压缩后仍过大，请降低分辨率。');
+      } finally { image.close(); canvas.width = canvas.height = 0; }
+    }
+
+    function editor(open) {
+      const dark = isNight(), key = profileKey(dark);
+      const original = profile(dark), p = {...original};
+      const section = make('details',null,'lg-prefs');
+      const summary = make('summary','Liquid Glass 外观 · ' + (dark ? '深色' : '浅色'));
+      const note = make('div','','lg-note');
+      note.setAttribute('role','status');
+      section.append(summary);
+      section.open = !!open;
+      let revision = 0, pending = false, changed = false, frame, disposed = false;
+      const inputs = new Map(), swatches = new Map();
+      function group(label) {
+        const block = make('details');
+        block.append(make('summary',label));
+        section.append(block);
+        return block;
+      }
+      function row(parent,label,input) {
+        const line = make('label',null,'lg-row');
+        line.append(make('span',label),input); parent.append(line);
+        return line;
+      }
+      function select(parent,name,label,values) {
+        const input = make('select');
+        for (const [v,title] of Object.entries(values)) input.add(new Option(title,v));
+        row(parent,label,input);
+        bind(name,input);
+      }
+      function bind(name,input,out) {
+        input.dataset.lg = name;
+        inputs.set(name,{input,out});
+        input.addEventListener('input',() => {
+          if (name === 'preset' && input.value !== 'custom') {
+            Object.assign(p,defaults(dark,input.value),{photo:p.photo,busy:p.busy,paper:p.paper,solid:p.solid,pos:p.pos,fit:p.fit,zoom:p.zoom});
+          } else {
+            p[name] = input.type === 'checkbox' ? input.checked : input.type === 'range' ? input.valueAsNumber : input.value;
+            if (!['preset','pos','fit','zoom'].includes(name)) p.preset = 'custom';
+          }
+          render(true);
+        });
+      }
+      function sliders(parent,names) {
+        for (const name of names) {
+          const [label,min,max] = ranges[name];
+          const input = make('input'); input.type = 'range'; input.min = min; input.max = max;
+          const line = row(parent,label,input), out = make('span',null,'lg-num');
+          line.append(out); bind(name,input,out);
+        }
+      }
+      function switches(parent,items) {
+        for (const [name,label] of Object.entries(items)) {
+          const input = make('input'); input.type = 'checkbox';
+          row(parent,label,input); bind(name,input);
+        }
+      }
+      select(section,'preset','材质预设',presets);
+      const strip = make('div',null,'lg-strip'), local = button('本地','lg-local');
+      const preview = wallpaper();
+      preview.host.className = 'lg-preview';
+      section.append(preview.host,strip);
+      function stopRead() { ++revision; pending = false; note.textContent = ''; }
+      for (const name of [...Object.keys(palettes),'local']) {
+        const btn = name === 'local' ? local : button(names[name]);
+        btn.dataset.paper = name;
+        if (name !== 'local') btn.style.setProperty('--paper',palettes[name]);
+        btn.addEventListener('click',() => { stopRead(); p.paper = name; render(true); });
+        strip.append(btn); swatches.set(name,btn);
+      }
+      const custom = make('input'); custom.type = 'color'; custom.dataset.lg = 'solid';
+      const colorRow = row(section,'自选纯色',custom);
+      const apply = button('使用此色');
+      apply.addEventListener('click',() => { stopRead(); p.paper = 'solid'; render(true); });
+      colorRow.append(apply);
+      custom.addEventListener('input',() => {
+        stopRead(); p.solid = custom.value; p.paper = 'solid'; render(true);
+      });
+      const actions = make('div',null,'lg-actions');
+      const file = make('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; file.hidden = true;
+      const pick = button('本地图片'), del = button('删除图片'), reset = button('默认壁纸'), all = button('恢复默认值');
+      pick.className = 'lg-pick'; del.className = 'lg-delete'; all.className = 'lg-reset';
+      pick.addEventListener('click',() => file.click());
+      file.addEventListener('change',async () => {
+        const img = file.files[0]; file.value = '';
+        if (!img) return;
+        const token = ++revision;
+        pending = true; note.textContent = '正在本地处理图片…';
+        try {
+          const {photo,busy} = await compress(img);
+          if (token !== revision) return;
+          p.photo = photo; p.busy = busy; p.paper = 'local'; note.textContent = '已生成预览，保存后生效。';
+          render(true);
+        } catch (e) { if (token === revision) note.textContent = e.message || '图片处理失败，请换一张图片。'; }
+        finally { if (token === revision) pending = false; }
+      });
+      del.addEventListener('click',() => {
+        stopRead(); p.photo = ''; p.busy = false; if (p.paper === 'local') p.paper = defaults(dark).paper; render(true);
+      });
+      reset.addEventListener('click',() => {
+        stopRead(); const d = defaults(dark);
+        for (const k of ['paper','pos','fit','zoom','light','soft','color','veil']) p[k] = d[k];
+        p.preset = 'custom'; render(true);
+      });
+      all.addEventListener('click',() => { stopRead(); Object.assign(p,defaults(dark)); render(true); });
+      actions.append(pick,file,del,reset,all);
+      section.append(actions,note,make('div','JPEG / PNG / WebP · 最大 12 MB，仅保存在脚本存储中。恢复默认值会清除本模式图片。','lg-tip'));
+      const paper = group('背景与裁切');
+      select(paper,'fit','显示方式',{cover:'铺满裁切',contain:'完整显示'});
+      select(paper,'pos','对齐位置',Object.fromEntries(positions.map((v,i) => [v,['居中','顶部','底部','左侧','右侧'][i]])));
+      sliders(paper,['zoom','light','soft','color','veil']);
+      sliders(group('玻璃材质'),['clear','blur','power','edge','depth','mix']);
+      const text = group('内容透明度与对比度');
+      sliders(text,['read','table','code']);
+      switches(text,{guard:'自动对比度保护'});
+      text.append(make('div','开启后限制过高的透明度。纹理密集的图片会自动柔化，低性能模式改用遮罩。','lg-tip'));
+      switches(group('动效与折射'),{shine:'指针高光',spring:'弹性动画',lens:'光学折射',still:'减少动态效果'});
+      function render(dirty) {
+        if (disposed) return;
+        changed ||= dirty;
+        for (const [name,{input,out}] of inputs) {
+          if (input.type === 'checkbox') input.checked = p[name];
+          else input.value = p[name];
+          if (out) out.textContent = p[name] + (ranges[name][3] || '%');
+        }
+        for (const [id,btn] of swatches) btn.setAttribute('aria-pressed',String(p.paper === id));
+        pick.textContent = p.photo ? '更换图片' : '选择图片';
+        del.hidden = local.hidden = !p.photo;
+        local.style.setProperty('--paper','var(--lg-blue)');
+        custom.value = p.solid;
+        apply.textContent = p.paper === 'solid' ? '已使用' : '使用此色';
+        apply.setAttribute('aria-pressed',String(p.paper === 'solid'));
+        for (const k of ['zoom','fit','pos','soft']) inputs.get(k).input.closest('label').hidden = p.paper !== 'local';
+        if (!frame) frame = requestAnimationFrame(() => {
+          frame = 0;
+          if (section.hidden || disposed) return;
+          preview.paint(p,dark);
+          refresh();
+        });
+      }
+      return {section,
+        show(on) {
+          section.hidden = !on;
+          if (!on) stopRead();
+          draft = on ? {dark,p} : null;
+          if (on) render(false);
+        },
+        save() {
+          if (section.hidden) return;
+          if (pending) throw Error('图片仍在处理中，请稍后保存。');
+          if (!changed) return;
+          if (JSON.stringify(profile(dark)) !== JSON.stringify(original))
+            throw Error('另一页面已更改外观，请取消后重新打开设置。');
+          try {
+            GM_setValue(key,{...p});
+            if (JSON.stringify(profile(dark)) !== JSON.stringify(p)) throw Error();
+          } catch {
+            throw Error('壁纸或外观未能保存，请检查脚本存储空间，或选择更小的图片。');
+          }
+          Object.assign(original,p); changed = false;
+        },
+        dispose() { disposed = true; stopRead(); cancelAnimationFrame(frame); draft = null; }
+      };
+    }
+
+    const pageSheet = document.createElement('style');
+    pageSheet.textContent = pageCss;
     function mount(host) {
       if (!enabled || mounted.has(host) || !surfaces.has(host) || !host.isConnected) return;
       const {el,kind} = surfaces.get(host);
-      const root = el.getRootNode();
-      const sheet = make('style',shadowCss);
-      const controller = new AbortController(), signal = controller.signal;
-      mounted.set(host,() => {
-        controller.abort(); sheet.remove(); host.removeAttribute('data-cfds-glass');
-      });
+      const native = kind === 'nav';
+      const root = native ? document.body : el.getRootNode();
+      const sheet = native ? null : make('style',shadowCss);
+      let wall, light, lens, setPower, viewport, visible = true;
+      const optical = ['nav','problem','ide'].includes(kind);
+      const update = () => {
+        if (kind === 'ide') {
+          if (opaque.matches) { wall?.host.remove(); wall = null; }
+          else {
+            if (!wall) { wall = wallpaper(); root.prepend(wall.host); }
+            wall.paint(current,isNight());
+          }
+        }
+        const still = document.documentElement.hasAttribute('data-cfds-still');
+        if (!native) {
+          host.toggleAttribute('data-cfds-still',still);
+          host.toggleAttribute('data-cfds-flat',!current.spring || still);
+          host.toggleAttribute('data-cfds-lite',current.preset === 'lite' || opaque.matches);
+        }
+        if (visible && !still && current.shine && kind !== 'comment') {
+          if (!light) { light = new AbortController(); illumination(el,light.signal); }
+        } else { light?.abort(); light = null; }
+        if (optical && visible && current.lens && current.power && !opaque.matches &&
+            current.preset !== 'lite' && Array.from(mounted.values()).filter(m => m !== item && m.active()).length < 3) {
+          if (!lens) {
+            lens = new AbortController();
+            setPower = lensFor(el,root,lens.signal);
+          }
+          setPower?.();
+        } else { lens?.abort(); lens = setPower = null; }
+      };
+      const item = {active:() => !!lens, update, dispose() {
+        viewport?.disconnect(); light?.abort(); lens?.abort(); sheet?.remove(); wall?.host.remove();
+        for (const name of ['glass','flat','still','lite']) host.removeAttribute('data-cfds-'+name);
+      }};
+      mounted.set(host,item);
       host.setAttribute('data-cfds-glass',kind);
-      root.append(sheet);
-      if (kind === 'problem' || kind === 'ide') lensFor(el,root,signal);
-      if (kind !== 'comment' && !matchMedia('(prefers-reduced-motion: reduce)').matches) illumination(el,signal);
+      if (sheet) root.append(sheet);
+      if (optical && window.IntersectionObserver) {
+        viewport = new IntersectionObserver(([entry]) => {
+          if (mounted.get(host) !== item || entry.isIntersecting === visible) return;
+          visible = entry.isIntersecting;
+          update();
+        },{rootMargin:'80px'});
+        viewport.observe(el);
+      }
+      update();
     }
     function remove(host) {
-      mounted.get(host)?.();
+      mounted.get(host)?.dispose();
       mounted.delete(host);
     }
     function sync(on) {
       if (enabled === on) return;
       enabled = on;
-      if (enabled) {
+      if (on) {
+        if (!pageSheet.isConnected) (document.head || document.documentElement).append(pageSheet);
+        refresh();
+        for (const media of [opaque,quiet]) media.addEventListener?.('change',watchMedia);
+        nativeNav();
         document.querySelectorAll('div[data-cfds-v1]').forEach(mount);
       } else {
+        for (const media of [opaque,quiet]) media.removeEventListener?.('change',watchMedia);
         mounted.forEach((_,host) => remove(host));
         maps.clear();
+        pageSheet.remove(); vars.remove(); background?.host.remove(); background = current = null;
+        for (const name of ['flat','still','lite']) document.documentElement.removeAttribute('data-cfds-'+name);
       }
+      if (appearanceButton) appearanceButton.hidden = !on;
+      if (ready && isNight()) repairNight?.(true,true);
     }
     return {
-      sync, remove,
-      ready() {
-        document.head.append(make('style',pageCss));
+      sync, remove, refresh, editor,
+      ready(repair) {
+        repairNight = repair; ready = true;
+        if (enabled) document.head.append(pageSheet);
+        nativeNav();
+      },
+      addShortcut(toggle) {
+        appearanceButton = owned(button('外观','cfds-appearance'));
+        appearanceButton.hidden = !enabled;
+        appearanceButton.addEventListener('click',() => settings(null,true));
+        toggle.before(appearanceButton);
       },
       register(el,kind) {
-        const host = el.getRootNode().host;
+        const host = el.getRootNode().host || el;
         surfaces.set(host,{el,kind});
         mount(host);
       },
@@ -520,7 +1201,11 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
         for (const r of records) for (const n of r.addedNodes) {
           if (n.nodeType !== 1) continue;
           if (surfaces.has(n)) mount(n);
-          else if (!n.hasAttribute(own)) n.querySelectorAll('div[data-cfds-v1]').forEach(mount);
+          else if (!n.hasAttribute(own)) {
+            n.querySelectorAll('div[data-cfds-v1]').forEach(mount);
+            const nav = '.menu-list-container,nav.menu-list';
+            if (n.matches(nav) || n.querySelector(nav)) nativeNav();
+          }
         }
       },
     };
@@ -1699,10 +2384,12 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       bar.append(toggle);
       (document.querySelector('#pageContent') || document.body).prepend(bar);
     }
+    glass.addShortcut(toggle);
     function sync() {
       const on = GM_getValue(NIGHT_KEY, false) === true;
       document.documentElement.toggleAttribute('data-cfds-night', on);
       toggle.setAttribute('aria-pressed', String(on));
+      glass.refresh();
       repairSurfaces(on);
     }
     toggle.addEventListener('click', () => {
@@ -1735,6 +2422,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
         elements.add(root);
         root.querySelectorAll('*').forEach(element => { if (eligible(element)) elements.add(element); });
       }
+      const liquid = document.documentElement.getAttribute('data-cfds-theme') === 'liquid';
       // Read the site's current styles before marking fixes. Original inline styles stay intact.
       for (const element of elements) {
         element.removeAttribute(surface); element.removeAttribute(ink); element.removeAttribute(edge);
@@ -1743,6 +2431,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       for (const element of elements) {
         const css = getComputedStyle(element);
         if (css.display === 'none') continue;
+        if (liquid && element.matches('#body,#pageContent,#sidebar,#header,#footer,.menu-box,.menu-list-container,.second-level-menu,.second-level-menu-list,.roundbox,.datatable,.problem-statement,.topic,.comments,.comment-content,.userbox,.problemindexholder,.roundbox-content,.ui-dialog,.popup,.modal-content,.submission-details,.customtest,.submit-form,.sample-test pre,.cfds-full,pre.prettyprint,.rated-user,[class*="verdict-"]')) continue;
         const background = neutralColor(css.backgroundColor);
         const foreground = neutralColor(css.color);
         const border = ['Top','Right','Bottom','Left'].some(side =>
@@ -1770,12 +2459,13 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
     }
     const observer = new MutationObserver(records => {
       for (const record of records) {
+        if (record.type === 'attributes' && record.target.getAttribute('data-cfds-glass') === 'nav') continue;
         if (record.type === 'attributes') queue(record.target);
         else for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE) queue(node);
       }
     });
-    return on => {
-      if (on === enabled) return;
+    return (on,force = false) => {
+      if (on === enabled && !force) return;
       enabled = on;
       if (on) {
         repair([document.body]);
@@ -2842,7 +3532,7 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
   }
   // API keys live in the userscript manager's storage, never in the script or page storage.
   let closeSettings = null;
-  function settings(onTranslate) {
+  function settings(onTranslate, appearanceOnly = false) {
     if (closeSettings) closeSettings();
     const host = owned(make('div')), root = shell(host);
     const dlg = make('dialog'); dlg.setAttribute('aria-labelledby','cfds-title');
@@ -2870,7 +3560,12 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
       themeOptions.append(label);
     }
     const selectedTheme = () => themeOptions.querySelector('input:checked')?.value || 'classic';
-    themeOptions.addEventListener('change', () => applyTheme(selectedTheme()));
+    const appearance = glass.editor(appearanceOnly);
+    appearance.show(currentTheme === 'liquid');
+    themeOptions.addEventListener('change', () => {
+      appearance.show(selectedTheme() === 'liquid');
+      applyTheme(selectedTheme());
+    });
     const styleOptions = make('fieldset', null, 'style-options');
     styleOptions.append(make('legend', '译文样式'));
     const currentStyle = savedStyle();
@@ -2904,14 +3599,14 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
     const justSave = button('仅保存'); if (onTranslate) buttons.append(justSave);
     buttons.append(later);
     const sound = soundOptions();
-    form.append(make('p','DeepSeek','eyebrow'),title,intro,keyLabel,input,modelLabel,select,themeOptions,styleOptions,preview,sound.section,err,buttons);
+    form.append(make('p','DeepSeek','eyebrow'),title,intro,keyLabel,input,modelLabel,select,themeOptions,appearance.section,styleOptions,preview,sound.section,err,buttons);
     if (hasKey) {
       const forget = button('清除密钥','forget');
       forget.addEventListener('click',() => { GM_deleteValue(KEY); close(); });
       form.append(forget);
     }
     root.append(dlg); dlg.append(form); document.body.append(host);
-    function close() { input.value = ''; applySavedTheme(); if (dlg.open) dlg.close(); glass.remove(host); host.remove(); closeSettings = null; }
+    function close() { input.value = ''; appearance.dispose(); applySavedTheme(); glass.refresh(); if (dlg.open) dlg.close(); glass.remove(host); host.remove(); closeSettings = null; }
     async function storeThen(translate) {
       if (save.disabled) return;
       const enteredKey = input.value.trim();
@@ -2926,6 +3621,8 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
           if (!sounds || !host.isConnected) return;
           GM_setValue(SOUND_KEY, sounds);
         }
+        try { appearance.save(); }
+        catch (error) { err.textContent = error.message; err.scrollIntoView({block:'nearest'}); return; }
         if (enteredKey) GM_setValue(KEY, enteredKey);
         GM_setValue(MODEL, select.value);
         GM_setValue(STYLE_KEY, selectedStyle());
@@ -2942,7 +3639,10 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
     closeSettings = close;
     glass.register(dlg, 'settings');
     dlg.showModal();
-    (hasKey ? bold : input).focus();
+    if (appearanceOnly) {
+      appearance.section.querySelector('summary').focus();
+      appearance.section.scrollIntoView({block:'start'});
+    } else (hasKey ? bold : input).focus();
   }
 
   const installed = new WeakSet();
@@ -3084,8 +3784,9 @@ dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31
     applySavedStyle();
     document.head.append(make('style', translationCss +
       '.cfds-comment-launch{background:transparent;color:inherit;border:1px solid var(--cfds-control-border,#83aaa5);border-radius:var(--cfds-btn-radius,4px);cursor:pointer;font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);padding:2px 8px;margin:0 0 4px}'));
-    glass.ready();
-    const syncNightMode = addNightSwitch(nightSurfaceRepair());
+    const repair = nightSurfaceRepair();
+    glass.ready(repair);
+    const syncNightMode = addNightSwitch(repair);
     function syncAppearance() {
       applySavedStyle();
       if (!closeSettings) applySavedTheme();
