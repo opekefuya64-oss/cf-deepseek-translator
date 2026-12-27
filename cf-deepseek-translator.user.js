@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.11.1
+// @version      1.12.0
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -32,6 +32,11 @@
   const STYLE_KEY = 'cfds.translationStyle';
   const NIGHT_KEY = 'cfds.nightMode';
   const THEME_KEY = 'cfds.uiTheme';
+  const IDE_DRAFT_KEY = 'cfds.ide.draft.v1';
+  const IDE_LANG_KEY = 'cfds.ide.lang.v1';
+  const IDE_LANGS_CACHE_KEY = 'cfds.ide.langs.v1';
+  const IDE_FONT_SIZE_KEY = 'cfds.ide.fontSize.v1';
+  const IDE_TRANSFER_KEY = 'cfds.ide.transfer.v1';
   const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['apple', 'Apple']];
   startNightTheme();
   const SOUND_KEY = 'cfds.verdictSounds';
@@ -75,6 +80,7 @@
   };
   const button = (label, cls) => { const el = make('button', label, cls); el.type = 'button'; return el; };
   const submitPage = /^(\/(?:group\/[\w-]+\/)?(?:contest|gym)\/\d+|\/problemset|\/problemsets\/[\w-]+)\/submit\/?$/;
+  const customTestPage = /^(\/(?:group\/[\w-]+\/)?(?:contest|gym)\/\d+|\/problemset|\/problemsets\/[\w-]+)\/customtest\/?$/;
 
   function problemContext(path) {
     if (typeof path !== 'string') return null;
@@ -353,7 +359,20 @@
         // Choosing the contest or collection can replace the next dropdown.
         if (input !== field) { setTimeout(check, 0); return; }
       }
-      if (field.value && field.isConnected) show('已选择 ' + problem.code, false);
+      if (field.value && field.isConnected) {
+        const transfer = readIdeTransfer('submit', problem.path);
+        if (transfer) {
+          applyIdeCodeToForm(form, transfer, {codeName:'source'}, () => {
+            show('已填入 ' + problem.code + '（含语言和代码）', false);
+          }, () => {
+            show('已填入 ' + problem.code + '（代码已就绪）', false);
+          }, copyBtn => {
+            if (!hint.contains(copyBtn)) hint.append(copyBtn);
+          });
+        } else {
+          show('已选择 ' + problem.code, false);
+        }
+      }
     }
     apply.addEventListener('click', () => { override = true; start(); });
     document.addEventListener('input', event => {
@@ -375,6 +394,805 @@
       check();
     }
     start();
+  }
+
+  const DEFAULT_IDE_LANGS = [
+    {id:'91', name:'GNU G++23 14.2 (64 bit, msys2)'},
+    {id:'89', name:'GNU G++20 13.2 (64 bit, winlibs)'},
+    {id:'54', name:'GNU G++17 7.3.0'},
+    {id:'31', name:'Python 3'},
+    {id:'70', name:'PyPy 3-64'},
+    {id:'43', name:'GNU GCC C11'},
+    {id:'87', name:'Java 21'},
+    {id:'75', name:'Rust'},
+  ];
+  const IDE_TEMPLATES = {
+    cpp: `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n\n    \n    return 0;\n}\n`,
+    c: `#include <stdio.h>\n\nint main(void) {\n    \n    return 0;\n}\n`,
+    py: `import sys\n\ndef solve():\n    data = sys.stdin.read().split()\n    if not data:\n        return\n    \n\nif __name__ == "__main__":\n    solve()\n`,
+    java: `import java.io.*;\nimport java.util.*;\n\npublic class Main {\n    public static void main(String[] args) throws Exception {\n        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));\n        \n    }\n}\n`,
+    rust: `use std::io::{self, Read};\n\nfn main() {\n    let mut input = String::new();\n    io::stdin().read_to_string(&mut input).unwrap();\n    \n}\n`,
+  };
+  function ideLangFamily(name) {
+    const s = String(name || '').toLowerCase();
+    if (/python|pypy/.test(s)) return 'py';
+    if (/rust/.test(s)) return 'rust';
+    if (/java\b/.test(s) && !/javascript/.test(s)) return 'java';
+    if (/gcc c\d|\bc11\b|\bc99\b/.test(s) && !/\+\+/.test(s)) return 'c';
+    return 'cpp';
+  }
+  function saveIdeTransfer(payload) {
+    try { GM_setValue(IDE_TRANSFER_KEY, {...payload, time:Date.now()}); } catch {}
+  }
+  function readIdeTransfer(target, path) {
+    try {
+      const data = GM_getValue(IDE_TRANSFER_KEY, null);
+      if (!data || data.target !== target) return null;
+      if (Date.now() - (data.time || 0) > 15 * 60 * 1000) return null;
+      if (path && data.path && data.path !== path) return null;
+      return data;
+    } catch { return null; }
+  }
+  function clearIdeTransfer(target) {
+    try {
+      const data = GM_getValue(IDE_TRANSFER_KEY, null);
+      if (!target || data?.target === target) GM_deleteValue(IDE_TRANSFER_KEY);
+    } catch {}
+  }
+  function setFormSelectValue(select, id) {
+    if (!select || !id) return false;
+    const option = [...select.options].find(opt => !opt.disabled && opt.value === String(id));
+    if (!option || select.value === option.value) return !!option;
+    select.value = option.value;
+    select.dispatchEvent(new Event('input', {bubbles:true}));
+    select.dispatchEvent(new Event('change', {bubbles:true}));
+    return true;
+  }
+  let ideTransferApplied = new WeakSet();
+  function applyIdeCodeToForm(form, transfer, names, onDone, onPartial, attachCopy) {
+    if (!form || ideTransferApplied.has(form)) return;
+    ideTransferApplied.add(form);
+    const langSel = form.elements.namedItem('programTypeId');
+    const langOk = setFormSelectValue(langSel, transfer.lang);
+    const inputField = names.inputName ? form.elements.namedItem(names.inputName) : null;
+    if (inputField && typeof transfer.input === 'string') {
+      inputField.value = transfer.input;
+      inputField.dispatchEvent(new Event('input', {bubbles:true}));
+      inputField.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    const sourceField = form.elements.namedItem(names.codeName);
+    const fillSource = () => {
+      if (sourceField && typeof transfer.code === 'string') {
+        sourceField.value = transfer.code;
+        sourceField.dispatchEvent(new Event('input', {bubbles:true}));
+        sourceField.dispatchEvent(new Event('change', {bubbles:true}));
+      }
+      clearIdeTransfer(transfer.target);
+      if (langOk) onDone?.();
+      else onPartial?.();
+    };
+    const toggle = form.querySelector('#toggleEditorCheckbox');
+    const toggleLabel = toggle ? (form.querySelector('label[for="toggleEditorCheckbox"]')?.textContent || toggle.parentElement?.textContent || '') : '';
+    const hiddenSource = sourceField && sourceField.offsetParent === null;
+    if (toggle && hiddenSource && !toggle.checked && /switch off|turn off|关闭编辑器|禁用编辑器|выключить/i.test(toggleLabel)) {
+      toggle.click();
+      setTimeout(fillSource, 80);
+    } else {
+      fillSource();
+    }
+    if (typeof transfer.code === 'string' && transfer.code) {
+      const copyBtn = copyButton('复制代码', () => transfer.code);
+      attachCopy?.(copyBtn);
+    }
+  }
+  function setupCustomTestPrefill() {
+    if (!customTestPage.test(location.pathname)) return;
+    const transfer = readIdeTransfer('customtest', null);
+    if (!transfer) return;
+    const hint = owned(make('div', null, 'cfds-submit-hint'));
+    const status = make('span', '已填入代码和样例输入');
+    status.setAttribute('role', 'status');
+    hint.append(status);
+    let done = false;
+    const tryFill = () => {
+      if (done) return;
+      const form = [...document.forms].find(item => item.elements.namedItem('sourceCode') || item.elements.namedItem('input'));
+      if (!form) return;
+      done = true;
+      observer.disconnect();
+      clearTimeout(timeout);
+      form.before(hint);
+      applyIdeCodeToForm(form, transfer, {codeName:'sourceCode', inputName:'input'}, null, null, copyBtn => hint.append(copyBtn));
+    };
+    const observer = new MutationObserver(tryFill);
+    observer.observe(document.body, {childList:true, subtree:true});
+    const timeout = setTimeout(() => observer.disconnect(), 10_000);
+    tryFill();
+  }
+  function ideDrafts() {
+    try {
+      const data = GM_getValue(IDE_DRAFT_KEY, null);
+      return data && typeof data === 'object' ? data : {};
+    } catch { return {}; }
+  }
+  function readIdeDraft(path) {
+    return ideDrafts()[path] || null;
+  }
+  function writeIdeDraft(path, entry) {
+    try {
+      const all = ideDrafts();
+      all[path] = {...entry, updatedAt:Date.now()};
+      const keys = Object.keys(all);
+      if (keys.length > 100) {
+        keys.sort((a, b) => (all[a]?.updatedAt || 0) - (all[b]?.updatedAt || 0));
+        for (const oldKey of keys.slice(0, keys.length - 100)) delete all[oldKey];
+      }
+      GM_setValue(IDE_DRAFT_KEY, all);
+    } catch {}
+  }
+  function savedIdeLang() {
+    try { return String(GM_getValue(IDE_LANG_KEY, DEFAULT_IDE_LANGS[0].id)); }
+    catch { return DEFAULT_IDE_LANGS[0].id; }
+  }
+  function cachedIdeLangs() {
+    try {
+      const data = GM_getValue(IDE_LANGS_CACHE_KEY, null);
+      if (data && Array.isArray(data.items) && data.items.length && Date.now() - (data.time || 0) < 86_400_000) {
+        return data.items;
+      }
+    } catch {}
+    return null;
+  }
+  function isCfChallenge(res, text) {
+    if (res && (res.status === 403 || res.status === 503 || res.status === 429)) return true;
+    try { if (res?.headers?.get('cf-mitigated') === 'challenge') return true; } catch {}
+    if (/\/enter(?:[/?#]|$)|\/login(?:[/?#]|$)/i.test(res?.url || '')) return true;
+    return /cf-turnstile|challenges\.cloudflare\.com|Just a moment|Verify you are human|Checking your browser/i.test(text || '');
+  }
+  function readPageCsrf() {
+    return document.querySelector('.csrf-token')?.getAttribute('data-csrf')
+      || document.querySelector('meta[name="X-Csrf-Token"]')?.getAttribute('content')
+      || document.querySelector('input[name="csrf_token"]')?.value
+      || '';
+  }
+  async function fetchIdeLangs(scope) {
+    const cached = cachedIdeLangs();
+    if (cached) return cached;
+    const extract = doc => {
+      const sel = doc.querySelector('select[name="programTypeId"]');
+      if (!sel) return null;
+      const items = [...sel.options]
+        .filter(opt => !opt.disabled && opt.value)
+        .map(opt => ({id:opt.value, name:opt.textContent.trim()}));
+      return items.length ? items : null;
+    };
+    const inlineItems = extract(document);
+    if (inlineItems) {
+      try { GM_setValue(IDE_LANGS_CACHE_KEY, {time:Date.now(), items:inlineItems}); } catch {}
+      return inlineItems;
+    }
+    const urls = [scope + '/customtest', '/problemset/customtest'];
+    for (const path of new Set(urls)) {
+      try {
+        const res = await fetch(new URL(path, location.origin).href, {credentials:'same-origin'});
+        const text = await res.text();
+        if (!res.ok || isCfChallenge(res, text)) continue;
+        const doc = new DOMParser().parseFromString(text, 'text/html');
+        const items = extract(doc);
+        if (items) {
+          try { GM_setValue(IDE_LANGS_CACHE_KEY, {time:Date.now(), items}); } catch {}
+          return items;
+        }
+      } catch {}
+    }
+    return DEFAULT_IDE_LANGS;
+  }
+  function readPreSampleText(pre) {
+    if (!pre) return '';
+    const lines = pre.querySelectorAll('.test-example-line');
+    if (lines.length) {
+      return [...lines].map(el => el.textContent).join('\n').replace(/\r\n?/g, '\n').replace(/\n+$/, '');
+    }
+    const clone = pre.cloneNode(true);
+    clone.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+    return (clone.textContent || '').replace(/\r\n?/g, '\n').replace(/^\n/, '').replace(/\n+$/, '');
+  }
+  function extractProblemSamples(statement) {
+    const inputs = [...statement.querySelectorAll('.sample-test .input pre')];
+    const outputs = [...statement.querySelectorAll('.sample-test .output pre')];
+    const count = Math.max(inputs.length, outputs.length);
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      list.push({
+        label:'样例 ' + (i + 1),
+        input:readPreSampleText(inputs[i]),
+        expected:readPreSampleText(outputs[i]),
+        custom:false,
+      });
+    }
+    return list;
+  }
+  function normalizeSampleLines(text) {
+    return String(text || '').replace(/\r\n?/g, '\n').split('\n').map(line => line.replace(/[ \t]+$/, '')).join('\n').replace(/\n+$/, '');
+  }
+  function compareSampleOutput(actual, expected) {
+    if (!String(expected || '').trim()) return 'done';
+    return normalizeSampleLines(actual) === normalizeSampleLines(expected) ? 'pass' : 'fail';
+  }
+  async function runCfCustomTest(code, input, langId, signal, onProgress) {
+    const csrf = readPageCsrf();
+    if (!csrf) {
+      return {ok:false, kind:'verify', message:'未检测到登录状态或令牌，请先登录 Codeforces 后再运行。'};
+    }
+    const endpoint = new URL('/data/customtest', location.origin).href;
+    const postForm = async params => {
+      const body = new URLSearchParams(params);
+      const res = await fetch(endpoint, {
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'Content-Type':'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With':'XMLHttpRequest'},
+        body:body.toString(),
+        signal,
+      });
+      const text = await res.text();
+      if (isCfChallenge(res, text)) return {challenged:true};
+      let json = null;
+      try { json = JSON.parse(text); } catch {}
+      if (!json) return {challenged:res.status >= 400 || /<!doctype|<html/i.test(text), badText:text};
+      return {ok:res.ok, json};
+    };
+    const submitRes = await postForm({
+      action:'submitSourceCode',
+      csrf_token:csrf,
+      input,
+      programTypeId:langId,
+      sourceCode:code,
+    });
+    if (submitRes.challenged) {
+      return {ok:false, kind:'verify', message:'未验证或会话受限，请先完成验证后再运行或提交。'};
+    }
+    const submitData = submitRes.json;
+    if (!submitData) {
+      return {ok:false, kind:'error', message:'Custom Invocation 返回格式异常，请打开原页面查看。'};
+    }
+    const errText = submitData.error || submitData.comment || '';
+    if (submitData.compilationError) {
+      return {ok:true, status:'ce', output:String(submitData.compilationError), stat:'编译错误'};
+    }
+    if (errText && !submitData.customTestSubmitId) {
+      if (/login|log in|enter|csrf|captcha|turnstile|verify|human/i.test(errText)) {
+        return {ok:false, kind:'verify', message:'未验证或登录失效，请先完成验证后再运行或提交。'};
+      }
+      return {ok:false, kind:'error', message:errText};
+    }
+    const submitId = submitData.customTestSubmitId;
+    if (!submitId) {
+      return {ok:false, kind:'verify', message:'未验证或请求未受理，请打开 Custom Invocation 检查后重试。'};
+    }
+    const deadline = Date.now() + 45_000;
+    let poll = 0;
+    while (Date.now() < deadline) {
+      poll++;
+      onProgress?.('等待评测 ' + poll + '…');
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, poll === 1 ? 450 : 700);
+        signal?.addEventListener('abort', () => { clearTimeout(timer); reject(new DOMException('已取消', 'AbortError')); }, {once:true});
+      });
+      const verdictRes = await postForm({
+        action:'getVerdict',
+        customTestSubmitId:String(submitId),
+        csrf_token:csrf,
+      });
+      if (verdictRes.challenged) {
+        return {ok:false, kind:'verify', message:'未验证或会话受限，请先完成验证后再运行或提交。'};
+      }
+      const data = verdictRes.json;
+      if (!data) continue;
+      if (data.compilationError) {
+        return {ok:true, status:'ce', output:String(data.compilationError), stat:'编译错误'};
+      }
+      if (Object.prototype.hasOwnProperty.call(data, 'output') && data.output !== null && data.output !== undefined) {
+        const out = String(data.output);
+        const stat = String(data.stat || '');
+        const low = (out + ' ' + stat).toLowerCase();
+        let status = 'done';
+        if (/can't compile|compilation error/.test(low)) status = 'ce';
+        else if (/time limit exceeded/.test(low)) status = 'tle';
+        else if (/runtime error|memory limit exceeded|idleness limit exceeded/.test(low)) status = 're';
+        return {ok:true, status, output:out, stat};
+      }
+      if (data.error && /login|csrf|verify|captcha|turnstile/i.test(data.error)) {
+        return {ok:false, kind:'verify', message:'未验证或登录失效，请先完成验证后再运行或提交。'};
+      }
+    }
+    return {ok:false, kind:'error', message:'运行超时，请打开 Custom Invocation 查看队列状态。'};
+  }
+  const ideCss = `
+    :host{all:initial;position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;font:13px/1.45 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);color:var(--cfds-text,#1e293b);background:var(--cfds-page,#f7f9f9);color-scheme:var(--cfds-scheme,light)}
+    *,*::before,*::after{box-sizing:border-box}
+    button,select,textarea,input{font:inherit;color:inherit}
+    button,.ide-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-btn-radius,5px);padding:4px 10px;background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a);cursor:pointer;font-size:12.5px;line-height:1.4;font-weight:500;text-decoration:none;white-space:nowrap}
+    button:hover:not(:disabled),.ide-link:hover{filter:brightness(.94)}
+    button:disabled{cursor:wait;opacity:.65}
+    button:focus-visible,select:focus-visible,textarea:focus-visible,.ide-link:focus-visible{outline:2px solid var(--cfds-focus,#3b9aaf);outline-offset:1px}
+    button.primary{background:var(--cfds-primary,#134c52);color:var(--cfds-on-primary,#fff);border-color:var(--cfds-primary,#134c52)}
+    button.submit-btn{background:var(--cfds-submit-bg,#fff2d6);border-color:var(--cfds-submit-border,#dcb56a);color:var(--cfds-submit-text,#713e12)}
+    button.run-btn{background:var(--cfds-zh-bg,var(--cfds-accent-surface,#eef7f5));border-color:var(--cfds-zh-border,var(--cfds-accent-border,#679b92));color:var(--cfds-zh-text,var(--cfds-accent-text,#224c4c))}
+    select{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-field-radius,5px);padding:3px 10px;background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a);font-size:12px;max-width:260px}
+    [hidden]{display:none!important}
+    .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 12px;border-bottom:1px solid var(--cfds-border,#d2e0df);background:var(--cfds-panel,#f5faf9);flex-shrink:0}
+    .top-left,.top-right{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .ide-title{font-size:13px;font-weight:600;color:var(--cfds-text,#20434a);margin-right:4px}
+    .ide-badge{font-size:12px;color:var(--cfds-muted,#496061)}
+    .workspace{flex:1;display:flex;min-height:0;overflow:hidden}
+    .left-pane{width:42%;min-width:260px;max-width:72%;display:flex;flex-direction:column;min-height:0;background:var(--cfds-panel,#fff);border-right:1px solid var(--cfds-border,#d2e0df)}
+    .pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid var(--cfds-border,#d2e0df);background:var(--cfds-code,#f5f7f7);font-size:12px;color:var(--cfds-muted,#496061);flex-shrink:0}
+    .statement-scroll{flex:1;overflow:auto;padding:14px 18px;line-height:1.68;font-size:14px}
+    .statement-scroll .header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--cfds-border,#e3e3e3)}
+    .statement-scroll .header .title{font-size:17px;font-weight:600;margin-bottom:3px}
+    .statement-scroll .header .time-limit,.statement-scroll .header .memory-limit,.statement-scroll .header .input-file,.statement-scroll .header .output-file{font-size:12px;color:var(--cfds-muted,#496061)}
+    .statement-scroll .property-title{font-weight:600;margin-right:4px}
+    .statement-scroll .section-title{font-weight:600;font-size:14px;margin:12px 0 4px}
+    .statement-scroll p{margin:0 0 8px}
+    .statement-scroll pre{overflow:auto;background:var(--cfds-code,#f5f7f7);border:1px solid var(--cfds-border,#dce5e4);border-radius:var(--cfds-field-radius,4px);padding:6px 9px;font:12.5px/1.5 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;margin:4px 0 8px}
+    .statement-scroll .sample-test .title{font-size:12.5px;font-weight:600;padding:3px 8px;background:var(--cfds-code,#f5f7f7);border:1px solid var(--cfds-border,#dce5e4);border-bottom:0;margin-top:6px}
+    .statement-scroll .sample-test pre{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+    .statement-scroll .input-output-copier,.statement-scroll [data-cfds-v1].cfds-toolbar{display:none!important}
+    .statement-scroll img{max-width:100%;height:auto}
+    .statement-scroll math,.statement-scroll mjx-container{color:inherit}
+    .splitter{width:5px;cursor:col-resize;background:transparent;flex-shrink:0;position:relative}
+    .splitter::after{content:"";position:absolute;inset:0 2px;background:transparent;transition:background-color .15s}
+    .splitter:hover::after,.splitter.dragging::after{background:var(--cfds-accent-border,#679b92)}
+    .right-pane{flex:1;min-width:300px;display:flex;flex-direction:column;min-height:0;background:var(--cfds-code,#fafafa)}
+    .editor-wrap{flex:1;display:flex;min-height:140px;position:relative;overflow:hidden;background:var(--cfds-code,#fff)}
+    .gutter{width:46px;flex-shrink:0;overflow:hidden;padding:10px 8px 10px 4px;text-align:right;user-select:none;color:var(--cfds-muted,#7a8b8d);background:var(--cfds-panel,#f5faf9);border-right:1px solid var(--cfds-border,#dce5e4);font:var(--ide-fs,13px)/1.55 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;white-space:pre}
+    .code-area{flex:1;width:100%;height:100%;border:0;outline:none;resize:none;padding:10px 12px;margin:0;overflow:auto;tab-size:4;white-space:pre;background:transparent;color:var(--cfds-text,#1e293b);font:var(--ide-fs,13px)/1.55 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+    .code-area:focus-visible{outline:none}
+    .editor-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 12px;font-size:11.5px;color:var(--cfds-muted,#496061);background:var(--cfds-panel,#f5faf9);border-top:1px solid var(--cfds-border,#d2e0df);border-bottom:1px solid var(--cfds-border,#d2e0df);flex-shrink:0}
+    .runner{height:38%;min-height:175px;max-height:58%;display:flex;flex-direction:column;background:var(--cfds-panel,#f5faf9);flex-shrink:0}
+    .tab-bar{display:flex;align-items:center;gap:4px;padding:5px 10px;border-bottom:1px solid var(--cfds-border,#d2e0df);overflow-x:auto;flex-shrink:0}
+    .tab{padding:3px 9px;font-size:12px;font-weight:500;border-color:transparent;background:transparent;color:var(--cfds-muted,#496061)}
+    .tab.active{border-color:var(--cfds-control-border,#bbc9ca);background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a)}
+    .tab .dot{font-size:11px;margin-left:2px}
+    .dot.pass{color:var(--cfds-success,#1f7a38)}
+    .dot.fail,.dot.ce,.dot.re,.dot.tle,.dot.verify,.dot.error{color:var(--cfds-danger,#b3261e)}
+    .dot.running{color:var(--cfds-warn,#b25000)}
+    .verify-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--cfds-danger,#d97772);background:var(--cfds-submit-bg,#fff2d6);color:var(--cfds-submit-text,#713e12);font-size:12px}
+    .io-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(64px,1fr) minmax(68px,1.15fr);gap:8px;padding:8px 10px;overflow:auto}
+    .io-col{display:flex;flex-direction:column;min-height:0;gap:4px}
+    .io-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--cfds-muted,#496061);font-weight:500}
+    .io-box{flex:1;min-height:54px;width:100%;border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-field-radius,4px);padding:6px 8px;background:var(--cfds-code,#fff);color:var(--cfds-text,#1e293b);font:12.5px/1.45 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;resize:none;white-space:pre;overflow:auto}
+    .io-out{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .verdict-chip{font-weight:600}
+    .verdict-chip.pass{color:var(--cfds-success,#1f7a38)}
+    .verdict-chip.fail,.verdict-chip.ce,.verdict-chip.re,.verdict-chip.tle,.verdict-chip.verify,.verdict-chip.error{color:var(--cfds-danger,#b3261e)}
+    @media(max-width:780px){.workspace{flex-direction:column}.left-pane{width:100%!important;max-width:none;height:38%;border-right:0;border-bottom:1px solid var(--cfds-border,#d2e0df)}.splitter{display:none}.io-grid{grid-template-columns:1fr}}
+    @media print{:host{display:none!important}}
+  `;
+  let closeIde = null;
+  function openIdeMode(problem, statement, getTranslationPanel, startTranslate) {
+    if (closeIde) closeIde();
+    const host = owned(make('div'));
+    const root = host.attachShadow({mode:'closed'});
+    root.append(make('style', translationCss + '\n' + ideCss));
+    const draft = readIdeDraft(problem.path);
+    let fontSize = Number(GM_getValue(IDE_FONT_SIZE_KEY, 13)) || 13;
+    host.style.setProperty('--ide-fs', fontSize + 'px');
+
+    const samples = extractProblemSamples(statement);
+    samples.push({label:'自定义', input:'', expected:'', custom:true});
+    const results = samples.map(() => ({status:'idle', output:'', stat:'', message:''}));
+    let activeTab = 0;
+    let showTranslated = !!getTranslationPanel();
+    let runController = null;
+    let running = false;
+
+    const topbar = make('div', null, 'topbar');
+    const topLeft = make('div', null, 'top-left');
+    const titleEl = make('span', problem.code + ' · IDE', 'ide-title');
+    const toggleStmtBtn = button(showTranslated ? '原文' : '译文');
+    const langSel = make('select');
+    langSel.setAttribute('aria-label', '编程语言');
+    const fillLangSelect = (items, preferred) => {
+      const currentVal = preferred || langSel.value || draft?.lang || savedIdeLang();
+      langSel.replaceChildren();
+      for (const item of items) langSel.add(new Option(item.name, item.id));
+      langSel.value = String(currentVal);
+      if (langSel.selectedIndex < 0) langSel.selectedIndex = 0;
+    };
+    fillLangSelect(cachedIdeLangs() || DEFAULT_IDE_LANGS, draft?.lang || savedIdeLang());
+    const tplBtn = button('模板');
+    const fsDown = button('A-'); fsDown.title = '减小字号';
+    const fsUp = button('A+'); fsUp.title = '增大字号';
+    topLeft.append(titleEl, toggleStmtBtn);
+
+    const topRight = make('div', null, 'top-right');
+    const runAllBtn = button('运行样例', 'run-btn');
+    const runCurBtn = button('运行当前');
+    const stopBtn = button('停止'); stopBtn.hidden = true;
+    const submitBtn = button('提交', 'submit-btn');
+    const exitBtn = button('退出');
+    topRight.append(langSel, tplBtn, fsDown, fsUp, runCurBtn, runAllBtn, stopBtn, submitBtn, exitBtn);
+    topbar.append(topLeft, topRight);
+
+    const workspace = make('div', null, 'workspace');
+    const leftPane = make('div', null, 'left-pane');
+    const leftHead = make('div', null, 'pane-head');
+    const leftTitle = make('span', '题面');
+    const leftActions = make('div', null, 'top-right');
+    const transNowBtn = button('翻译');
+    leftActions.append(transNowBtn);
+    leftHead.append(leftTitle, leftActions);
+    const stmtScroll = make('div', null, 'statement-scroll');
+    applyStyle(stmtScroll, savedStyle());
+    leftPane.append(leftHead, stmtScroll);
+
+    const renderStatement = () => {
+      stmtScroll.replaceChildren();
+      const panel = getTranslationPanel();
+      transNowBtn.hidden = !!panel;
+      toggleStmtBtn.hidden = !panel;
+      if (panel && showTranslated) {
+        leftTitle.textContent = '中文译文';
+        toggleStmtBtn.textContent = '看原文';
+        const clone = panel.cloneNode(true);
+        clone.hidden = false;
+        clone.querySelectorAll('.cfds-sample-copy').forEach(el => el.remove());
+        stmtScroll.append(clone);
+      } else {
+        leftTitle.textContent = '英文原文';
+        toggleStmtBtn.textContent = '看译文';
+        const clone = statement.cloneNode(true);
+        clone.querySelectorAll('[' + own + '],.input-output-copier,.source-copier').forEach(el => el.remove());
+        stmtScroll.append(clone);
+      }
+    };
+    renderStatement();
+
+    const splitter = make('div', null, 'splitter');
+    const rightPane = make('div', null, 'right-pane');
+    const editorWrap = make('div', null, 'editor-wrap');
+    const gutter = make('div', '1', 'gutter');
+    const codeArea = make('textarea', null, 'code-area');
+    codeArea.spellcheck = false;
+    codeArea.wrap = 'off';
+    codeArea.setAttribute('aria-label', '代码编辑器');
+    codeArea.placeholder = '// 在此编写代码，或点上方「模板」插入框架';
+    codeArea.value = draft?.code ?? '';
+    editorWrap.append(gutter, codeArea);
+
+    const editorStatus = make('div', null, 'editor-status');
+    const draftStatus = make('span', draft?.code ? '已加载草稿' : '草稿自动保存');
+    const cursorStatus = make('span', 'Ln 1, Col 1');
+    editorStatus.append(draftStatus, cursorStatus);
+
+    const runner = make('div', null, 'runner');
+    const tabBar = make('div', null, 'tab-bar');
+    const verifyBanner = make('div', null, 'verify-banner');
+    verifyBanner.hidden = true;
+    const verifyMsg = make('span');
+    const openCustomBtn = make('a', '打开 Custom Invocation', 'ide-link');
+    openCustomBtn.href = new URL(problem.scope + '/customtest', location.origin).href;
+    openCustomBtn.target = '_blank';
+    openCustomBtn.rel = 'noopener noreferrer';
+    verifyBanner.append(verifyMsg, openCustomBtn);
+
+    const ioGrid = make('div', null, 'io-grid');
+    const inCol = make('div', null, 'io-col');
+    const inLabel = make('div', null, 'io-label');
+    inLabel.append(make('span', '输入 (stdin)'));
+    const stdinBox = make('textarea', null, 'io-box');
+    stdinBox.spellcheck = false;
+    inCol.append(inLabel, stdinBox);
+
+    const expCol = make('div', null, 'io-col');
+    const expLabel = make('div', null, 'io-label');
+    expLabel.append(make('span', '期望输出'));
+    const expBox = make('textarea', null, 'io-box');
+    expBox.spellcheck = false;
+    expCol.append(expLabel, expBox);
+
+    const outCol = make('div', null, 'io-col');
+    outCol.style.gridColumn = '1 / -1';
+    const outLabel = make('div', null, 'io-label');
+    const outTitle = make('span', '运行输出');
+    const verdictChip = make('span', '', 'verdict-chip');
+    outLabel.append(outTitle, verdictChip);
+    const outBox = make('pre', '', 'io-box io-out');
+    outCol.append(outLabel, outBox);
+    ioGrid.append(inCol, expCol, outCol);
+    runner.append(tabBar, verifyBanner, ioGrid);
+
+    rightPane.append(editorWrap, editorStatus, runner);
+    workspace.append(leftPane, splitter, rightPane);
+    root.append(topbar, workspace);
+
+    let lastLineCount = 0;
+    const syncGutter = () => {
+      const count = codeArea.value.split('\n').length;
+      if (count !== lastLineCount) {
+        lastLineCount = count;
+        gutter.textContent = Array.from({length:count}, (_, i) => i + 1).join('\n');
+      }
+      gutter.scrollTop = codeArea.scrollTop;
+    };
+    const updateCursor = () => {
+      const pos = codeArea.selectionStart || 0;
+      const before = codeArea.value.slice(0, pos);
+      const lines = before.split('\n');
+      cursorStatus.textContent = 'Ln ' + lines.length + ', Col ' + (lines[lines.length - 1].length + 1);
+    };
+    let saveTimer = null;
+    const saveDraftNow = () => {
+      clearTimeout(saveTimer);
+      writeIdeDraft(problem.path, {code:codeArea.value, lang:langSel.value});
+      draftStatus.textContent = '已保存草稿';
+    };
+    const scheduleSave = () => {
+      draftStatus.textContent = '保存中…';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(saveDraftNow, 250);
+    };
+    const statusLabelMap = {idle:'', running:'…', pass:'✓', fail:'✗', ce:'CE', re:'RE', tle:'TLE', done:'完成', verify:'需验证', error:'错误'};
+    const renderTabs = () => {
+      tabBar.replaceChildren();
+      samples.forEach((s, idx) => {
+        const st = results[idx].status;
+        const btn = button(s.label, idx === activeTab ? 'tab active' : 'tab');
+        if (statusLabelMap[st]) {
+          const dot = make('span', ' ' + statusLabelMap[st], 'dot ' + st);
+          btn.append(dot);
+        }
+        btn.addEventListener('click', () => { activeTab = idx; renderTabs(); renderIo(); });
+        tabBar.append(btn);
+      });
+    };
+    const renderIo = () => {
+      const s = samples[activeTab];
+      const r = results[activeTab];
+      stdinBox.value = s.input;
+      expBox.value = s.expected;
+      outBox.textContent = r.message || r.output || '';
+      const chipText = {
+        idle:'', running:r.stat || '运行中…', pass:'通过' + (r.stat ? ' · ' + r.stat : ''),
+        fail:'答案错误' + (r.stat ? ' · ' + r.stat : ''), ce:'编译错误', re:'运行错误' + (r.stat ? ' · ' + r.stat : ''),
+        tle:'超时' + (r.stat ? ' · ' + r.stat : ''), done:'已运行' + (r.stat ? ' · ' + r.stat : ''),
+        verify:'未验证', error:'失败',
+      }[r.status] || '';
+      verdictChip.className = 'verdict-chip ' + r.status;
+      verdictChip.textContent = chipText;
+    };
+    renderTabs();
+    renderIo();
+    syncGutter();
+    updateCursor();
+
+    stdinBox.addEventListener('input', () => { samples[activeTab].input = stdinBox.value; });
+    expBox.addEventListener('input', () => { samples[activeTab].expected = expBox.value; });
+    codeArea.addEventListener('scroll', () => { gutter.scrollTop = codeArea.scrollTop; });
+    codeArea.addEventListener('input', () => { syncGutter(); updateCursor(); scheduleSave(); });
+    codeArea.addEventListener('click', updateCursor);
+    codeArea.addEventListener('keyup', updateCursor);
+    const PAIRS = {'(':')', '[':']', '{':'}', '"':'"', "'":"'"};
+    codeArea.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveDraftNow(); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key === "'") { e.preventDefault(); runIndices(samples.map((_, i) => i).filter(i => !samples[i].custom || samples[i].input.trim())); return; }
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); runIndices([activeTab]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+      const start = codeArea.selectionStart, end = codeArea.selectionEnd, val = codeArea.value;
+      const insertText = (text, selStart, selEnd = selStart) => {
+        codeArea.value = val.slice(0, start) + text + val.slice(end);
+        codeArea.selectionStart = selStart;
+        codeArea.selectionEnd = selEnd;
+        syncGutter(); updateCursor(); scheduleSave();
+      };
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        if (e.shiftKey) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const block = val.slice(lineStart, end);
+          const dedented = block.replace(/^(?: {1,4}|\t)/gm, '');
+          const diff = block.length - dedented.length;
+          const firstRemoved = (val.slice(lineStart, start).match(/^(?: {1,4}|\t)/) || [''])[0].length;
+          codeArea.value = val.slice(0, lineStart) + dedented + val.slice(end);
+          codeArea.selectionStart = Math.max(lineStart, start - firstRemoved);
+          codeArea.selectionEnd = Math.max(lineStart, end - diff);
+        } else if (start !== end && val.slice(start, end).includes('\n')) {
+          const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+          const block = val.slice(lineStart, end);
+          const indented = block.replace(/^/gm, '    ');
+          const linesAdded = indented.length - block.length;
+          codeArea.value = val.slice(0, lineStart) + indented + val.slice(end);
+          codeArea.selectionStart = start + 4;
+          codeArea.selectionEnd = end + linesAdded;
+        } else {
+          insertText('    ', start + 4);
+          return;
+        }
+        syncGutter(); updateCursor(); scheduleSave();
+        return;
+      }
+      if (e.key === 'Enter' && start === end) {
+        e.preventDefault();
+        const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+        const line = val.slice(lineStart, start);
+        const indent = (line.match(/^[ \t]*/) || [''])[0];
+        const extra = /[{\(:]\s*$/.test(line) && !/^\s*\/\//.test(line) ? '    ' : '';
+        insertText('\n' + indent + extra, start + 1 + indent.length + extra.length);
+        return;
+      }
+      if (PAIRS[e.key] && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const closeChar = PAIRS[e.key];
+        if (start !== end) {
+          e.preventDefault();
+          insertText(e.key + val.slice(start, end) + closeChar, start + 1, end + 1);
+          return;
+        }
+        if ((e.key === '"' || e.key === "'") && val[start] === e.key) {
+          e.preventDefault();
+          codeArea.selectionStart = codeArea.selectionEnd = start + 1;
+          return;
+        }
+        e.preventDefault();
+        insertText(e.key + closeChar, start + 1);
+        return;
+      }
+      if (start === end && Object.values(PAIRS).includes(e.key) && val[start] === e.key && !e.ctrlKey && !e.metaKey) {
+        e.preventDefault();
+        codeArea.selectionStart = codeArea.selectionEnd = start + 1;
+        return;
+      }
+      if (e.key === 'Backspace' && start === end && start > 0 && PAIRS[val[start - 1]] === val[start]) {
+        e.preventDefault();
+        codeArea.value = val.slice(0, start - 1) + val.slice(start + 1);
+        codeArea.selectionStart = codeArea.selectionEnd = start - 1;
+        syncGutter(); updateCursor(); scheduleSave();
+      }
+    });
+
+    langSel.addEventListener('change', () => {
+      try { GM_setValue(IDE_LANG_KEY, langSel.value); } catch {}
+      saveDraftNow();
+    });
+    tplBtn.addEventListener('click', () => {
+      const fam = ideLangFamily(langSel.selectedOptions[0]?.textContent || '');
+      if (codeArea.value.trim() && !confirm('用当前语言模板替换编辑器内容？')) return;
+      codeArea.value = IDE_TEMPLATES[fam] || IDE_TEMPLATES.cpp;
+      syncGutter(); updateCursor(); saveDraftNow(); codeArea.focus();
+    });
+    const setFs = next => {
+      fontSize = Math.max(11, Math.min(20, next));
+      host.style.setProperty('--ide-fs', fontSize + 'px');
+      try { GM_setValue(IDE_FONT_SIZE_KEY, fontSize); } catch {}
+    };
+    fsDown.addEventListener('click', () => setFs(fontSize - 1));
+    fsUp.addEventListener('click', () => setFs(fontSize + 1));
+    toggleStmtBtn.addEventListener('click', () => { showTranslated = !showTranslated; renderStatement(); });
+    transNowBtn.addEventListener('click', async () => {
+      transNowBtn.disabled = true; transNowBtn.textContent = '翻译中…';
+      try { await startTranslate(); if (getTranslationPanel()) showTranslated = true; }
+      finally { transNowBtn.disabled = false; transNowBtn.textContent = '翻译'; renderStatement(); }
+    });
+
+    const stageCustomTransfer = () => {
+      saveDraftNow();
+      saveIdeTransfer({target:'customtest', path:problem.path, scope:problem.scope, lang:langSel.value, code:codeArea.value, input:samples[activeTab]?.input || ''});
+    };
+    openCustomBtn.addEventListener('click', stageCustomTransfer);
+
+    const setRunning = on => {
+      running = on;
+      runAllBtn.disabled = on;
+      runCurBtn.disabled = on;
+      stopBtn.hidden = !on;
+    };
+    async function runIndices(indices) {
+      if (running || !indices.length) return;
+      if (!codeArea.value.trim()) {
+        results[activeTab] = {status:'error', output:'', stat:'', message:'请先编写代码。'};
+        renderTabs(); renderIo(); codeArea.focus(); return;
+      }
+      verifyBanner.hidden = true;
+      saveDraftNow();
+      runController = new AbortController();
+      setRunning(true);
+      try {
+        for (const idx of indices) {
+          if (runController.signal.aborted) break;
+          activeTab = idx;
+          results[idx] = {status:'running', output:'', stat:'提交中…', message:''};
+          renderTabs(); renderIo();
+          let res;
+          try {
+            res = await runCfCustomTest(codeArea.value, samples[idx].input, langSel.value, runController.signal, msg => {
+              results[idx].stat = msg;
+              if (activeTab === idx) renderIo();
+            });
+          } catch (err) {
+            if (err?.name === 'AbortError') {
+              results[idx] = {status:'idle', output:'', stat:'', message:'已取消。'};
+              renderTabs(); renderIo();
+              break;
+            }
+            res = {ok:false, kind:'error', message:err?.message || '运行失败。'};
+          }
+          if (!res.ok) {
+            results[idx] = {status:res.kind === 'verify' ? 'verify' : 'error', output:'', stat:'', message:res.message};
+            renderTabs(); renderIo();
+            if (res.kind === 'verify') {
+              verifyMsg.textContent = res.message;
+              verifyBanner.hidden = false;
+              stageCustomTransfer();
+              break;
+            }
+            continue;
+          }
+          const finalStatus = res.status === 'done' ? compareSampleOutput(res.output, samples[idx].expected) : res.status;
+          results[idx] = {status:finalStatus, output:res.output, stat:res.stat, message:''};
+          renderTabs(); renderIo();
+        }
+      } finally {
+        runController = null;
+        setRunning(false);
+      }
+    }
+    runCurBtn.addEventListener('click', () => runIndices([activeTab]));
+    runAllBtn.addEventListener('click', () => {
+      const target = samples.map((_, i) => i).filter(i => !samples[i].custom || samples[i].input.trim());
+      runIndices(target.length ? target : [0]);
+    });
+    stopBtn.addEventListener('click', () => runController?.abort());
+    submitBtn.addEventListener('click', () => {
+      saveDraftNow();
+      saveIdeTransfer({target:'submit', path:problem.path, scope:problem.scope, lang:langSel.value, code:codeArea.value});
+      const url = new URL(problem.scope + '/submit', location.origin);
+      if (problem.archive) {
+        url.searchParams.set('contestId', problem.contest);
+        url.searchParams.set('problemIndex', problem.index);
+      } else {
+        url.searchParams.set('submittedProblemIndex', problem.index);
+      }
+      url.hash = new URLSearchParams({'cfds-problem':problem.path}).toString();
+      location.href = url.href;
+    });
+
+    let dragging = false;
+    splitter.addEventListener('pointerdown', e => {
+      dragging = true;
+      splitter.classList.add('dragging');
+      splitter.setPointerCapture(e.pointerId);
+    });
+    splitter.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      const rect = workspace.getBoundingClientRect();
+      const pct = Math.max(22, Math.min(72, ((e.clientX - rect.left) / rect.width) * 100));
+      leftPane.style.width = pct + '%';
+    });
+    const endDrag = () => { dragging = false; splitter.classList.remove('dragging'); };
+    splitter.addEventListener('pointerup', endDrag);
+    splitter.addEventListener('pointercancel', endDrag);
+
+    const prevOverflow = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    const onGlobalKey = e => {
+      if (e.key === 'Escape' && !e.defaultPrevented && !running) close();
+    };
+    window.addEventListener('keydown', onGlobalKey);
+    function close() {
+      runController?.abort();
+      saveDraftNow();
+      window.removeEventListener('keydown', onGlobalKey);
+      document.documentElement.style.overflow = prevOverflow;
+      host.remove();
+      closeIde = null;
+    }
+    exitBtn.addEventListener('click', close);
+    closeIde = close;
+    document.body.append(host);
+    codeArea.focus();
+    fetchIdeLangs(problem.scope).then(items => {
+      if (host.isConnected && items?.length) fillLangSelect(items, draft?.lang || savedIdeLang());
+    }).catch(() => {});
   }
 
   function startNightTheme() {
@@ -1739,6 +2557,10 @@
       const problem = problemContext(location.pathname);
       if (problem) {
         actions.append(submitProblemLink(problem));
+        const ideBtn = button('IDE');
+        ideBtn.title = '进入分屏 IDE 模式（编写代码、试运行样例并提交）';
+        ideBtn.addEventListener('click', () => openIdeMode(problem, target, () => (target.contains(state.panel) ? state.panel : null), start));
+        actions.append(ideBtn);
         const luogu = luoguProblemControl(problem);
         if (luogu) actions.append(luogu);
       }
@@ -1822,6 +2644,7 @@
     rememberBundledSounds();
     watchVerdicts();
     setupProblemPrefill();
+    setupCustomTestPrefill();
     applySavedStyle();
     document.head.append(make('style', translationCss +
       '.cfds-comment-launch{background:transparent;color:inherit;border:1px solid var(--cfds-control-border,#83aaa5);border-radius:var(--cfds-btn-radius,4px);cursor:pointer;font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);padding:2px 8px;margin:0 0 4px}'));
