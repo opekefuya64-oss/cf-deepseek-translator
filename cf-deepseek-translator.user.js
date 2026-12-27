@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.11.0
+// @version      1.11.1
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -32,7 +32,7 @@
   const STYLE_KEY = 'cfds.translationStyle';
   const NIGHT_KEY = 'cfds.nightMode';
   const THEME_KEY = 'cfds.uiTheme';
-  const uiThemes = [['classic', '经典'], ['antigravity', '反重力'], ['apple', 'Apple']];
+  const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['apple', 'Apple']];
   startNightTheme();
   const SOUND_KEY = 'cfds.verdictSounds';
   const SOUND_DEFAULTS_KEY = 'cfds.verdictSoundDefaults';
@@ -88,7 +88,7 @@
   }
 
   function submitProblemLink(problem) {
-    const link = make('a', '提交这题', 'submit-link');
+    const link = make('a', '提交', 'submit-link');
     const url = new URL(problem.scope + '/submit', location.origin);
     if (problem.archive) {
       url.searchParams.set('contestId', problem.contest);
@@ -191,13 +191,13 @@
     if (!pid) return null;
     const url = luoguProblemUrl(pid);
     const makeChecking = () => {
-      const el = button('洛谷检测中…', 'luogu-btn');
+      const el = button('洛谷…', 'luogu-btn');
       el.disabled = true;
       el.title = '正在检查洛谷是否收录 ' + pid;
       return el;
     };
     const makeFound = hasZh => {
-      const el = make('a', hasZh ? '洛谷 · 有译文 ↗' : '洛谷 · 无译文 ↗', hasZh ? 'luogu-link has-zh' : 'luogu-link');
+      const el = make('a', hasZh ? '洛谷 · 有译文' : '洛谷 · 无译文', hasZh ? 'luogu-link has-zh' : 'luogu-link');
       el.href = url;
       el.target = '_blank';
       el.rel = 'noopener noreferrer';
@@ -207,14 +207,14 @@
       return el;
     };
     const makeMissing = () => {
-      const el = button('洛谷未收录', 'luogu-btn missing');
+      const el = button('洛谷无此题', 'luogu-btn missing');
       el.title = '洛谷暂未收录 ' + pid + '（点击重新检测）';
       el.setAttribute('aria-label', '洛谷暂未收录 ' + pid + '，点击重新检测');
       el.addEventListener('click', () => check(true));
       return el;
     };
     const makeFailed = message => {
-      const el = button('洛谷检测失败', 'luogu-btn retry');
+      const el = button('洛谷失败', 'luogu-btn retry');
       el.title = (message || '检测失败') + '（点击重试，目标：' + url + '）';
       el.setAttribute('aria-label', '洛谷检测失败，点击重试');
       el.addEventListener('click', () => check(true));
@@ -815,7 +815,7 @@
         onabort:() => fail('请求已取消。'), ontimeout:() => fail('DeepSeek 响应超时，请重试。'),
         onload:r => {
           if (r.status !== 200) {
-            const msg = ({400:'请求参数无效，请核对模型设置。',401:'密钥无效，请在翻译设置中更换。',402:'DeepSeek API 余额不足。',403:'访问被拒绝，请检查 API 权限。',422:'请求参数不被模型支持。',429:'请求过于频繁，请稍后重试。',503:'DeepSeek 正忙，请稍后重试。'})[r.status];
+            const msg = ({400:'请求参数无效，请核对模型设置。',401:'密钥无效，请在设置中更换。',402:'DeepSeek API 余额不足。',403:'访问被拒绝，请检查 API 权限。',422:'请求参数不被模型支持。',429:'请求过于频繁，请稍后重试。',503:'DeepSeek 正忙，请稍后重试。'})[r.status];
             return fail('DeepSeek ' + r.status + '：' + (msg || '服务未返回译文，请稍后重试。'));
           }
           try {
@@ -1023,20 +1023,20 @@
   const translationCss = `
     .cfds-line[data-cfds-v1] {
       display:block!important; margin:.3em 0 .55em; padding:.25em 0 .25em .8em;
-      border-inline-start:2px solid var(--cfds-accent-text,#58a89c); font:normal 14px/1.75 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif);
+      border-inline-start:2px solid var(--cfds-accent-text,#58a89c); font:400 14px/1.75 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);
       color:inherit; text-align:start; white-space:normal; overflow-wrap:anywhere;
     }
     .cfds-line[data-cfds-v1][hidden] { display:none!important }
     .cfds-line code { font-size:.95em }
     .cfds-line math { font-size:1.05em }
     .cfds-full[data-cfds-v1] { margin:.35em 0 1em; padding:.45em 0 .45em .95em; }
-    .cfds-full .cfds-heading { margin:.75em 0 .25em; font-weight:650; }
-    .cfds-full .cfds-main-title { margin-top:0; font-size:1.2em; }
+    .cfds-full .cfds-heading { margin:.75em 0 .25em; font-weight:600; }
+    .cfds-full .cfds-main-title { margin-top:0; font-size:1.15em; font-weight:600; }
     .cfds-full .cfds-sample-heading { display:flex; align-items:center; justify-content:space-between; gap:.75em; }
     .cfds-full .cfds-sample-copy {
       padding:2px 9px; border:1px solid var(--cfds-control-border,#a7bbbb); border-radius:var(--cfds-btn-radius,5px);
       background:var(--cfds-raised,#f5faf9); color:var(--cfds-text,#20434a);
-      font:500 12px/1.5 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif); cursor:pointer;
+      font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif); cursor:pointer;
     }
     .cfds-full .cfds-sample-copy:hover { border-color:var(--cfds-accent-text,#327267); }
     .cfds-full .cfds-sample-copy:focus-visible { outline:2px solid var(--cfds-focus,#3b9aaf); outline-offset:2px; }
@@ -1044,18 +1044,18 @@
     .cfds-verdict-audio[data-cfds-v1],.cfds-submit-hint[data-cfds-v1] button {
       margin-inline-start:.5em; padding:2px 7px; border:1px solid var(--cfds-control-border,#a7bbbb);
       border-radius:var(--cfds-btn-radius,5px); background:var(--cfds-panel,#f5faf9); color:var(--cfds-text,#20434a);
-      font:500 12px/1.5 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif); cursor:pointer;
+      font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif); cursor:pointer;
     }
     .cfds-submit-hint[data-cfds-v1] {
       margin:0 0 12px; padding:8px 12px; border:1px solid var(--cfds-accent-border,#bad4d2);
       border-radius:var(--cfds-card-radius,6px); background:var(--cfds-panel,#f5faf9); color:var(--cfds-text,#20434a);
-      font:500 13px/1.5 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif);
+      font:400 12.5px/1.5 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);
     }
     .cfds-submit-hint[data-cfds-v1] button[hidden] { display:none!important; }
     @media print { .cfds-sample-copy,.cfds-verdict-audio,.cfds-submit-hint { display:none!important; } }
     .cfds-full img { max-width:100%; height:auto; }
     .cfds-full pre { overflow:auto; white-space:pre; background:var(--cfds-code,#f5f7f7); padding:.5em .75em; border-radius:var(--cfds-field-radius,4px); }
-    [data-cfds-bold] .cfds-line[data-cfds-v1] { font-weight:550 }
+    [data-cfds-bold] .cfds-line[data-cfds-v1] { font-weight:600 }
     [data-cfds-framed] .cfds-line[data-cfds-v1] {
       box-sizing:border-box; margin:.4em 0 .85em; padding:.5em .95em;
       border:1px solid var(--cfds-accent-border,rgba(55,123,113,.24));
@@ -1070,7 +1070,7 @@
       min-height:26px; margin-inline-end:.55em; padding:2px 8px; vertical-align:middle;
       border:1px solid var(--cfds-control-border,#9aafad); border-radius:var(--cfds-btn-radius,5px);
       background:var(--cfds-panel,#f5faf9); color:var(--cfds-text,#244746);
-      font:600 12px/1.4 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif); white-space:nowrap; cursor:pointer;
+      font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif); white-space:nowrap; cursor:pointer;
     }
     .cfds-night-toggle[data-cfds-v1][aria-pressed="true"] {
       background:var(--cfds-accent-surface); color:var(--cfds-accent-text);
@@ -1080,11 +1080,11 @@
     .cfds-night-toggle[data-cfds-v1]:focus-visible { outline:2px solid var(--cfds-focus,#3b9aaf); outline-offset:2px; }
     @media print { .cfds-night-toggle[data-cfds-v1] { display:none!important; } }
     html[data-cfds-theme="antigravity"] {
-      --cfds-font:"Google Sans Text","Google Sans","Google Sans Flex",Roboto,"PingFang SC","Microsoft YaHei",system-ui,sans-serif;
+      --cfds-font:"Google Sans Text","Google Sans","Google Sans Flex",Roboto,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
       --cfds-btn-radius:999px; --cfds-card-radius:16px; --cfds-field-radius:12px; --cfds-dialog-radius:28px;
-      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:10px 16px;
+      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:8px 14px;
       --cfds-dialog-shadow:0 1px 2px rgba(60,64,67,.12),0 12px 40px rgba(60,64,67,.16);
-      --cfds-brand-gradient:linear-gradient(90deg,#4285f4,#9b72cb 45%,#d96570 75%,#f4b400); --cfds-brand-fill:transparent;
+      --cfds-brand-color:var(--cfds-text);
       --cfds-panel:#ffffff; --cfds-raised:#ffffff; --cfds-code:#f8f9fa; --cfds-border:#e3e3e3; --cfds-control-border:#c4c7c5;
       --cfds-text:#1f1f1f; --cfds-muted:#5f6368; --cfds-link:#0b57d0;
       --cfds-primary:#1f1f1f; --cfds-on-primary:#ffffff;
@@ -1094,9 +1094,9 @@
       --cfds-zh-bg:#e6f4ea; --cfds-zh-border:#a8dab5; --cfds-zh-text:#137333;
     }
     html[data-cfds-theme="apple"] {
-      --cfds-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+      --cfds-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
       --cfds-btn-radius:999px; --cfds-card-radius:14px; --cfds-field-radius:10px; --cfds-dialog-radius:18px;
-      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:10px 14px;
+      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:8px 12px;
       --cfds-toolbar-bg:rgba(245,245,247,.84); --cfds-toolbar-blur:blur(18px) saturate(180%);
       --cfds-backdrop-blur:blur(8px);
       --cfds-toolbar-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 20px rgba(0,0,0,.04);
@@ -1280,24 +1280,24 @@
   `;
   }
   const skin = [
-    ':host{all:initial;display:block;font:14px/1.5 var(--cfds-font,system-ui,"Microsoft YaHei",sans-serif);color:var(--cfds-text,#1e293b);color-scheme:var(--cfds-scheme,light);--accent:var(--cfds-primary,#134c52)}',
-    '*,*::before,*::after{box-sizing:border-box}button,select,input{font:inherit}button,.submit-link,.luogu-link{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-btn-radius,6px);padding:5px 12px;background:var(--cfds-raised,white);color:var(--cfds-text,#20434a);box-shadow:var(--cfds-btn-shadow,none);cursor:pointer;font-weight:550}',
-    '.submit-link{background:var(--cfds-submit-bg,#fff2d6);border-color:var(--cfds-submit-border,#dcb56a);color:var(--cfds-submit-text,#713e12);font-weight:650;text-decoration:none}.submit-link:hover{background:var(--cfds-submit-hover,#ffe5ad)}',
-    '.luogu-link{display:inline-flex;align-items:center;color:var(--cfds-link,#1f5c99);font-weight:600;text-decoration:none}.luogu-link:hover{filter:brightness(.94)}',
-    '.luogu-link.has-zh{background:var(--cfds-zh-bg,var(--cfds-accent-surface,#eef7f5));border-color:var(--cfds-zh-border,var(--cfds-accent-border,#679b92));color:var(--cfds-zh-text,var(--cfds-accent-text,#224c4c));font-weight:650}',
+    ':host{all:initial;display:block;font:13px/1.45 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);color:var(--cfds-text,#1e293b);color-scheme:var(--cfds-scheme,light);--accent:var(--cfds-primary,#134c52)}',
+    '*,*::before,*::after{box-sizing:border-box}button,select,input{font:inherit}button,.submit-link,.luogu-link{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-btn-radius,5px);padding:4px 10px;background:var(--cfds-raised,white);color:var(--cfds-text,#20434a);box-shadow:var(--cfds-btn-shadow,none);cursor:pointer;font-size:12.5px;line-height:1.4;font-weight:500}',
+    '.submit-link{background:var(--cfds-submit-bg,#fff2d6);border-color:var(--cfds-submit-border,#dcb56a);color:var(--cfds-submit-text,#713e12);font-weight:500;text-decoration:none}.submit-link:hover{background:var(--cfds-submit-hover,#ffe5ad)}',
+    '.luogu-link{display:inline-flex;align-items:center;color:var(--cfds-link,#1f5c99);font-weight:500;text-decoration:none}.luogu-link:hover{filter:brightness(.94)}',
+    '.luogu-link.has-zh{background:var(--cfds-zh-bg,var(--cfds-accent-surface,#eef7f5));border-color:var(--cfds-zh-border,var(--cfds-accent-border,#679b92));color:var(--cfds-zh-text,var(--cfds-accent-text,#224c4c));font-weight:500}',
     '.luogu-btn.missing{background:transparent;border-style:dashed;color:var(--cfds-muted,#5a7072);font-weight:500}',
     '.luogu-btn.retry{color:var(--cfds-danger,#a23226);border-color:var(--cfds-danger,#a23226)}',
     'button.primary{background:var(--accent);color:var(--cfds-on-primary,#fff);border-color:var(--accent)}button:hover{filter:brightness(.94)}button:focus-visible,.submit-link:focus-visible,.luogu-link:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--cfds-focus,#3b9aaf);outline-offset:2px}button:disabled{cursor:wait;opacity:.65}[hidden]{display:none!important}',
-    '.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:var(--cfds-toolbar-gap,10px 14px);border:1px solid var(--cfds-border,#bad4d2);border-left:var(--cfds-toolbar-edge,3px solid var(--cfds-accent-text,#267971));border-radius:var(--cfds-card-radius,6px);margin:8px 0 16px;background:var(--cfds-toolbar-bg,var(--cfds-panel,#f5faf9));-webkit-backdrop-filter:var(--cfds-toolbar-blur,none);backdrop-filter:var(--cfds-toolbar-blur,none);box-shadow:var(--cfds-toolbar-shadow,none)}',
-    '.brand{font-weight:700;color:var(--cfds-brand-color,var(--cfds-accent-text,#224c4c));background-image:var(--cfds-brand-gradient,none);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:var(--cfds-brand-fill,currentColor)}.status{flex:1 1 140px;color:var(--cfds-muted,#41595b);font-size:12px}.status.error,.err{color:var(--cfds-danger,#a23226)}.actions{display:flex;gap:6px;flex-wrap:wrap}',
-    'dialog{margin:auto;max-width:min(430px,92vw);width:430px;max-height:90vh;padding:24px;border:1px solid var(--cfds-border,#adcbc8);border-radius:var(--cfds-dialog-radius,12px);color:var(--cfds-text,#20353a);background:var(--cfds-panel,white);box-shadow:var(--cfds-dialog-shadow,0 16px 60px #0005)}',
-    'dialog::backdrop{background:var(--cfds-backdrop,#10272c70);-webkit-backdrop-filter:var(--cfds-backdrop-blur,none);backdrop-filter:var(--cfds-backdrop-blur,none)}.eyebrow{margin:0 0 5px;letter-spacing:.08em;font-size:11px;font-weight:700;color:var(--cfds-accent-text,#327267)}h2{font-size:21px;margin:0 0 8px}p{margin:0 0 12px}.muted{font-size:13px;color:var(--cfds-muted,#496061)}',
-    'label{display:block;font-weight:600;margin:14px 0 4px}input[type=password],select{width:100%;padding:8px 10px;background:var(--cfds-code,white);color:var(--cfds-text,#20353a);border:1px solid var(--cfds-control-border,#a7bbbb);border-radius:var(--cfds-field-radius,6px)}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.err{font-size:13px;margin-top:8px}.forget{border:none;background:transparent;box-shadow:none;padding-left:0;padding-right:0;font-size:12px;color:var(--cfds-danger,#91534c)}',
-    '.style-options{margin:14px 0 0;padding:0;border:0;min-inline-size:0}.style-options legend{padding:0;margin-bottom:5px;font-weight:600}',
-    '.style-options label{display:inline-flex;align-items:center;gap:7px;margin:0 8px 4px 0;padding:6px 10px;border:1px solid var(--cfds-control-border,#b3c4c2);border-radius:var(--cfds-btn-radius,6px);font-weight:500;cursor:pointer}',
+    '.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:var(--cfds-toolbar-gap,7px 12px);border:1px solid var(--cfds-border,#bad4d2);border-left:var(--cfds-toolbar-edge,3px solid var(--cfds-accent-text,#267971));border-radius:var(--cfds-card-radius,5px);margin:8px 0 12px;background:var(--cfds-toolbar-bg,var(--cfds-panel,#f5faf9));-webkit-backdrop-filter:var(--cfds-toolbar-blur,none);backdrop-filter:var(--cfds-toolbar-blur,none);box-shadow:var(--cfds-toolbar-shadow,none)}',
+    '.brand{font-size:13px;font-weight:600;letter-spacing:0;color:var(--cfds-brand-color,var(--cfds-accent-text,#224c4c))}.status{flex:1 1 auto;color:var(--cfds-muted,#41595b);font-size:12px;font-weight:400}.status.error,.err{color:var(--cfds-danger,#a23226)}.actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
+    'dialog{margin:auto;max-width:min(430px,92vw);width:430px;max-height:90vh;padding:20px 22px;border:1px solid var(--cfds-border,#adcbc8);border-radius:var(--cfds-dialog-radius,12px);color:var(--cfds-text,#20353a);background:var(--cfds-panel,white);box-shadow:var(--cfds-dialog-shadow,0 16px 60px #0005)}',
+    'dialog::backdrop{background:var(--cfds-backdrop,#10272c70);-webkit-backdrop-filter:var(--cfds-backdrop-blur,none);backdrop-filter:var(--cfds-backdrop-blur,none)}.eyebrow{margin:0 0 3px;letter-spacing:.02em;font-size:11.5px;font-weight:500;color:var(--cfds-muted,#496061)}h2{font-size:18px;font-weight:600;line-height:1.35;margin:0 0 6px}p{margin:0 0 10px}.muted{font-size:12.5px;line-height:1.5;color:var(--cfds-muted,#496061)}',
+    'label{display:block;font-size:12.5px;font-weight:600;margin:12px 0 4px}input[type=password],select{width:100%;padding:8px 10px;background:var(--cfds-code,white);color:var(--cfds-text,#20353a);border:1px solid var(--cfds-control-border,#a7bbbb);border-radius:var(--cfds-field-radius,6px)}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:20px}.err{font-size:13px;margin-top:8px}.forget{border:none;background:transparent;box-shadow:none;padding-left:0;padding-right:0;font-size:12px;color:var(--cfds-danger,#91534c)}',
+    '.style-options{margin:12px 0 0;padding:0;border:0;min-inline-size:0}.style-options legend{padding:0;margin-bottom:5px;font-size:12.5px;font-weight:600}',
+    '.style-options label{display:inline-flex;align-items:center;gap:7px;margin:0 8px 4px 0;padding:5px 10px;border:1px solid var(--cfds-control-border,#b3c4c2);border-radius:var(--cfds-btn-radius,5px);font-size:12.5px;font-weight:400;cursor:pointer}',
     '.style-options input{margin:0;width:16px;height:16px;accent-color:var(--cfds-accent-text,var(--accent))}.style-options label:has(:checked){border-color:var(--cfds-accent-border,#679b92);background:var(--cfds-accent-surface,#eef7f5)}',
     '.style-preview{margin-top:10px}.preview-title{display:block;color:var(--cfds-muted,#496061);font-size:12px;margin-bottom:3px}',
-    '.sound-options{margin-top:16px;border-top:1px solid var(--cfds-border,#adcbc8);padding-top:12px}.sound-options summary{font-weight:600;cursor:pointer}.sound-options .sound-caption{margin:14px 0 0;font-weight:600}.sound-options .sound-name{margin:2px 0 6px;overflow-wrap:anywhere}.sound-actions{display:flex;gap:8px;flex-wrap:wrap}',
+    '.sound-options{margin-top:16px;border-top:1px solid var(--cfds-border,#adcbc8);padding-top:12px}.sound-options summary{font-size:12.5px;font-weight:600;cursor:pointer}.sound-options .sound-caption{margin:12px 0 0;font-size:12.5px;font-weight:600}.sound-options .sound-name{margin:2px 0 6px;overflow-wrap:anywhere}.sound-actions{display:flex;gap:8px;flex-wrap:wrap}',
     '@media(max-width:510px){.status{flex-basis:calc(100% - 110px)}.toolbar{padding:8px}.buttons button{padding:6px 9px}}',
     '@media print{.toolbar,dialog{display:none}}',
   ].join('\n');
@@ -1387,7 +1387,7 @@
       const updateName = () => {
         const selected = choose.files[0];
         name.textContent = selected ? '待保存：' + selected.name
-          : current[key] ? '当前音效：' + (current[key + 'Name'] || '已保存音频') : '尚未配置音频';
+          : current[key] ? '当前：' + (current[key + 'Name'] || '已保存音频') : '未设置';
         preview.disabled = !selected && !current[key];
       };
       updateName();
@@ -1455,7 +1455,7 @@
   }
 
   function playResultSound(cell, clip, fallback, played) {
-    const retry = owned(button('播放评测音效', 'cfds-verdict-audio'));
+    const retry = owned(button('播放音效', 'cfds-verdict-audio'));
     let starting = false;
     function show(label) {
       retry.textContent = label;
@@ -1467,11 +1467,11 @@
       starting = true;
       try {
         const playback = playVerdictSound(clip, fallback);
-        if (soundContext?.state !== 'running') show('播放评测音效');
+        if (soundContext?.state !== 'running') show('播放音效');
         await playback;
         retry.remove();
         played();
-      } catch { show('重试评测音效'); }
+      } catch { show('重试音效'); }
       finally { starting = false; }
     }
     retry.addEventListener('click', start);
@@ -1597,10 +1597,10 @@
     const dlg = make('dialog'); dlg.setAttribute('aria-labelledby','cfds-title');
     const hasKey = !!savedKey();
     const form = make('form'); const title = make('h2',hasKey ? '翻译设置' : '连接 DeepSeek'); title.id = 'cfds-title';
-    const intro = make('p','点击翻译时，所选题面、博文或评论的文字会发送到 DeepSeek 官方 API，按你的账户用量计费。','muted');
-    const keyLabel = make('label','接口密钥'); keyLabel.htmlFor = 'cfds-key';
+    const intro = make('p','点击翻译时，当前正文会发送至 DeepSeek API，按账户用量计费。','muted');
+    const keyLabel = make('label','API 密钥'); keyLabel.htmlFor = 'cfds-key';
     const input = make('input'); input.id = 'cfds-key'; input.type = 'password'; input.autocomplete = 'off'; input.spellcheck = false;
-    input.placeholder = hasKey ? '已保存密钥；留空可沿用' : '粘贴你的 DeepSeek API 密钥';
+    input.placeholder = hasKey ? '已保存，留空沿用' : '粘贴 sk- 开头的密钥';
     const modelLabel = make('label','翻译模型'); modelLabel.htmlFor = 'cfds-model';
     const select = make('select'); select.id = 'cfds-model';
     for (const [value, name] of [['deepseek-flash','DeepSeek Flash'],['deepseek-v4-pro','DeepSeek V4 Pro']]) select.add(new Option(name,value));
@@ -1648,14 +1648,14 @@
     const err = make('div','','err'); err.setAttribute('role','alert');
     const buttons = make('div',null,'buttons');
     const save = button(onTranslate ? '保存并翻译' : '保存','primary'); save.type = 'submit';
-    const later = button(hasKey ? '取消' : '稍后再说');
+    const later = button(hasKey ? '取消' : '暂不设置');
     buttons.append(save);
     const justSave = button('仅保存'); if (onTranslate) buttons.append(justSave);
     buttons.append(later);
     const sound = soundOptions();
-    form.append(make('p','CF 双语题面 · DeepSeek','eyebrow'),title,intro,keyLabel,input,modelLabel,select,themeOptions,styleOptions,preview,sound.section,err,buttons);
+    form.append(make('p','DeepSeek','eyebrow'),title,intro,keyLabel,input,modelLabel,select,themeOptions,styleOptions,preview,sound.section,err,buttons);
     if (hasKey) {
-      const forget = button('清除已保存的密钥','forget');
+      const forget = button('清除密钥','forget');
       forget.addEventListener('click',() => { GM_deleteValue(KEY); close(); });
       form.append(forget);
     }
@@ -1666,7 +1666,7 @@
       const enteredKey = input.value.trim();
       const value = enteredKey || savedKey();
       if ((translate || enteredKey) && !/^sk-\S{5,}$/.test(value)) {
-        err.textContent = '请填写以 sk- 开头的完整 DeepSeek API Key。'; input.focus(); return;
+        err.textContent = '请输入以 sk- 开头的 DeepSeek API 密钥。'; input.focus(); return;
       }
       save.disabled = justSave.disabled = true;
       try {
@@ -1713,7 +1713,7 @@
     installed.add(target);
     // Discussion threads can have hundreds of replies. Build their full toolbars only on demand.
     if (kind === 'comment') {
-      const launch = owned(button('翻译这条评论','cfds-comment-launch'));
+      const launch = owned(button('翻译','cfds-comment-launch'));
       target.prepend(launch);
       launch.addEventListener('click', () => {
         launch.remove();
@@ -1728,9 +1728,9 @@
     const name = {problem:'题面', blog:'博文', comment:'评论'}[kind];
     const host = owned(make('div')); const root = shell(host);
     const bar = make('div',null,'toolbar'); bar.setAttribute('role','region'); bar.setAttribute('aria-label','CF 双语' + name);
-    const status = make('span','一键查看完整中文版','status'); status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
-    const action = kind === 'problem' ? '翻译成中文' : '翻译' + name;
-    const translate = button(action,'primary'), configure = button('翻译设置'), stop = button('取消');
+    const status = make('span','','status'); status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
+    const action = '翻译';
+    const translate = button(action,'primary'), configure = button('设置'), stop = button('取消');
     stop.hidden = true;
     const actions = make('div',null,'actions'); actions.append(translate,stop);
     const state = {busy:false, panel:null, source:[]};
@@ -1749,7 +1749,7 @@
       copyProblem.title = '复制完整题面和当前显示的中文版';
       actions.append(copyProblem);
     }
-    const copyChinese = copyButton('复制中文', () => visiblePanel() ? clipboardText(state.panel) : '');
+    const copyChinese = copyButton('复制译文', () => visiblePanel() ? clipboardText(state.panel) : '');
     copyChinese.hidden = true;
     actions.append(copyChinese,configure);
     bar.append(make('span','双语' + name,'brand'),status,actions); root.append(bar);
@@ -1757,7 +1757,7 @@
     function display(on) {
       state.panel.hidden = !on;
       copyChinese.hidden = !on;
-      translate.textContent = on ? '隐藏中文' : '显示中文';
+      translate.textContent = on ? '隐藏译文' : '显示译文';
       translate.setAttribute('aria-pressed',String(on));
     }
     async function start() {
@@ -1787,7 +1787,7 @@
           const sig = JSON.stringify(signature);
           let data = readCache().find(p => Array.isArray(p) && p[0] === sig)?.[1];
           if (!valid(batch,data)) {
-            status.textContent = '正在翻译全文…';
+            status.textContent = '翻译中…';
             data = await callApi(batch,key,selected,controller.signal,kind); fetched++;
             if (!valid(batch,data)) throw new Error('译文缺少段落或公式标记，请重试。');
             cachePut(sig,data);
@@ -1801,13 +1801,13 @@
         else target.prepend(state.panel);
         state.source = rows;
         display(true);
-        status.textContent = fetched ? selected + ' · 已翻译' : '已读取本地译文';
+        status.textContent = fetched ? '已译 · ' + selected : '已缓存';
       } catch (e) {
         state.panel?.remove();
         state.panel = null;
         copyChinese.hidden = true;
         status.className = 'status error'; status.textContent = e.message || '翻译失败，请重试。';
-        translate.textContent = '重试翻译';
+        translate.textContent = '重试';
       } finally {
         state.busy = false; translate.disabled = false; configure.disabled = false; stop.hidden = true; stop.onclick = null;
       }
@@ -1824,7 +1824,7 @@
     setupProblemPrefill();
     applySavedStyle();
     document.head.append(make('style', translationCss +
-      '.cfds-comment-launch{background:transparent;color:inherit;border:1px solid var(--cfds-control-border,#83aaa5);border-radius:var(--cfds-btn-radius,4px);cursor:pointer;font:12px/1.5 var(--cfds-font,system-ui,sans-serif);padding:1px 7px;margin:0 0 4px}'));
+      '.cfds-comment-launch{background:transparent;color:inherit;border:1px solid var(--cfds-control-border,#83aaa5);border-radius:var(--cfds-btn-radius,4px);cursor:pointer;font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);padding:2px 8px;margin:0 0 4px}'));
     const syncNightMode = addNightSwitch(nightSurfaceRepair());
     function syncAppearance() {
       applySavedStyle();
