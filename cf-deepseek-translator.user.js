@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.12.0
+// @version      1.13.0
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -37,7 +37,8 @@
   const IDE_LANGS_CACHE_KEY = 'cfds.ide.langs.v1';
   const IDE_FONT_SIZE_KEY = 'cfds.ide.fontSize.v1';
   const IDE_TRANSFER_KEY = 'cfds.ide.transfer.v1';
-  const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['apple', 'Apple']];
+  const uiThemes = [['classic', '经典'], ['antigravity', 'Antigravity'], ['apple', 'Apple'], ['liquid', 'Liquid Glass']];
+  const glass = createLiquidGlass();
   startNightTheme();
   const SOUND_KEY = 'cfds.verdictSounds';
   const SOUND_DEFAULTS_KEY = 'cfds.verdictSoundDefaults';
@@ -57,6 +58,473 @@
   function applySavedStyle() {
     applyStyle(document.documentElement, savedStyle());
   }
+  // Liquid Glass — keep each SVG fragment and its consumer in the same closed tree.
+  function createLiquidGlass() {
+    const optics = {rim:14, index:1.46, thickness:15, cacheSize:10, maxPixels:300000};
+    const surfaces = new WeakMap(), mounted = new Map(), maps = new Map();
+    let enabled = false, serial = 0;
+    const pageCss = `
+html[data-cfds-theme="liquid"] {
+  --cfds-font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --cfds-btn-radius:999px; --cfds-card-radius:18px; --cfds-field-radius:12px; --cfds-dialog-radius:30px;
+  --cfds-page:#f4f6fa; --cfds-panel:#fff; --cfds-raised:#f6f8fc; --cfds-code:#f5f7fa;
+  --cfds-text:#19202e; --cfds-muted:#515e72; --cfds-border:#24385820; --cfds-control-border:#233b6029;
+  --cfds-accent-surface:#3885e40c; --cfds-accent-border:#5188cd38; --cfds-accent-text:#185eac;
+  --cfds-primary:#0064d0; --cfds-on-primary:white; --cfds-focus:#0878e8; --cfds-danger:#b22136;
+  --cfds-backdrop:rgba(32,43,63,.24); --cfds-backdrop-blur:blur(4px);
+  --lg-tint:rgba(234,241,250,.48); --lg-core:rgba(249,251,255,.48); --lg-modal:rgba(243,247,253,.87);
+  --lg-sheen:#ffffffb0; --lg-edge:#fffffff5; --lg-shade:#263e642e; --lg-catch:#ffffffa6;
+  --lg-shadow:0 1px 2px #20365812,0 6px 18px -6px #1c365b38,0 16px 34px -20px #28467629;
+  --lg-blue:#0059b9; --lg-orange:#914200; --lg-green:#14653b; --lg-indigo:#4742ae;
+  --lg-wash:12%; --lg-neutral:#72819a17; --lg-inset:#ffffffbc; --lg-track:#78859958;
+  --lg-field:#ffffffd9; --lg-switch:#159656; --lg-frost:2.4px;
+}
+@media screen {
+  html[data-cfds-theme="liquid"][data-cfds-night] {
+    --cfds-page:#181b22; --cfds-panel:#20242c; --cfds-raised:#2b303a; --cfds-code:#1a1e26;
+    --cfds-text:#f4f6fc; --cfds-muted:#bcc5d6; --cfds-border:#dce7ff24; --cfds-control-border:#cfddf936;
+    --cfds-accent-surface:#75b8ff0e; --cfds-accent-border:#80baff42; --cfds-accent-text:#98caff;
+    --cfds-primary:#87c4ff; --cfds-on-primary:#10233c; --cfds-focus:#8fc7ff; --cfds-danger:#ff97a4;
+    --cfds-backdrop:rgba(6,9,16,.48); --cfds-link:#94c9ff;
+    --lg-tint:rgba(53,60,74,.56); --lg-core:rgba(34,39,49,.6); --lg-modal:rgba(42,47,58,.9);
+    --lg-sheen:#dbe9ff24; --lg-edge:#ffffff87; --lg-shade:#050812b8; --lg-catch:#cfe3ff44;
+    --lg-shadow:0 2px 4px #0003,0 8px 24px -6px #0006,0 0 24px #8ab6ff09;
+    --lg-blue:#a1d1ff; --lg-orange:#ffbf79; --lg-green:#8ce4b2; --lg-indigo:#c1bcff;
+    --lg-wash:15%; --lg-neutral:#c0d1f117; --lg-inset:#fff3; --lg-track:#93a1bb55;
+    --lg-field:#171d26c9; --lg-switch:#218856; --lg-frost:3px;
+  }
+  html[data-cfds-theme="liquid"] [data-cfds-v1][data-cfds-glass="problem"] {
+    display:block; position:sticky; top:max(9px,env(safe-area-inset-top)); z-index:20;
+    margin:10px 0 19px; max-width:100%; width:min(100%,calc(100vw - 26px)); container-type:inline-size;
+  }
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] {
+    color:var(--cfds-text); font-size:15px; line-height:1.83;
+  }
+  html[data-cfds-theme="liquid"]:not([data-cfds-framed]) .cfds-full[data-cfds-v1] {
+    border:0; padding:6px 4px 20px; border-bottom:1px solid var(--cfds-border);
+  }
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] p {margin:.44em 0 .88em}
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] .cfds-heading {font-size:16px;margin:1em 0 .28em}
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] .cfds-main-title {font-size:21px;margin:0 0 5px;letter-spacing:-.02em}
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] pre {
+    font:14px/1.55 "SFMono-Regular",Consolas,monospace; padding:11px 14px; margin:5px 0 12px;
+    border:1px solid var(--cfds-border); text-align:left
+  }
+  html[data-cfds-theme="liquid"] :is(.cfds-night-toggle[data-cfds-v1],.cfds-comment-launch[data-cfds-v1],.cfds-full[data-cfds-v1] .cfds-sample-copy) {
+    background:var(--lg-neutral); color:var(--cfds-text); border:1px solid var(--cfds-border);
+    padding:4px 12px; box-shadow:inset 0 1px var(--lg-inset); transition:transform .32s cubic-bezier(.2,.85,.27,1.45),background .18s
+  }
+  html[data-cfds-theme="liquid"] .cfds-full[data-cfds-v1] .cfds-sample-heading {font-size:13px;color:var(--cfds-muted);margin-top:8px}
+}
+@media (max-height:460px) {
+  html[data-cfds-theme="liquid"] [data-cfds-v1][data-cfds-glass="problem"] {position:relative;top:auto}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more),(forced-colors:active) {
+  html:root[data-cfds-theme="liquid"] {--lg-tint:var(--cfds-panel);--lg-modal:var(--cfds-panel);--lg-field:var(--cfds-raised)}
+}
+@media (prefers-reduced-motion:no-preference) {
+  html[data-cfds-theme="liquid"] :is(.cfds-night-toggle[data-cfds-v1],.cfds-comment-launch[data-cfds-v1],.cfds-full[data-cfds-v1] .cfds-sample-copy):active {transform:scale(.96)}
+}
+`;
+    const shadowCss = `
+/* This sheet exists only inside a mounted Liquid Glass root. */
+:host {--spring:cubic-bezier(.22,.84,.28,1.43);--lg-x:19%;--lg-y:0px}
+.toolbar,.topbar,dialog {
+  position:relative; z-index:0; border:0; border-radius:32px;
+  color:var(--cfds-text); box-shadow:var(--lg-shadow),inset 0 0 0 1px var(--lg-shade),inset 0 -2px 4px var(--lg-shade),inset 1px 2px 3px var(--lg-edge);
+  background:linear-gradient(to bottom,transparent 3%,var(--lg-core) 26% 74%,transparent 97%),linear-gradient(155deg,var(--lg-sheen),transparent 41%,transparent 77%,var(--lg-inset)),var(--lg-tint);
+  -webkit-backdrop-filter:blur(12px) saturate(140%);
+  backdrop-filter:blur(var(--lg-frost)) saturate(135%) var(--lg-lens,blur(8px));
+}
+:is(.toolbar,.topbar,dialog)::before,:is(.toolbar,.topbar,dialog)::after {
+  content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:-1
+}
+:is(.toolbar,.topbar,dialog)::before {
+  padding:1.5px;
+  background:linear-gradient(145deg,var(--lg-edge),transparent 36%,var(--lg-shade) 64%,var(--lg-catch) 90%),
+    linear-gradient(177deg,var(--lg-edge),transparent 39%,transparent 64%,var(--lg-inset));
+  mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0); mask-composite:exclude
+}
+:is(.toolbar,.topbar,dialog)::after {
+  background:radial-gradient(ellipse 155px 84px at var(--lg-x) var(--lg-y),var(--lg-catch),transparent),
+    radial-gradient(ellipse 90px 5px at var(--lg-x) 0,var(--lg-edge),transparent),
+    radial-gradient(ellipse 80px 4px at var(--lg-x) 100%,var(--lg-inset),transparent);
+  opacity:0;transition:opacity .42s ease
+}
+:is(.toolbar,.topbar,dialog).lg-lit::after {opacity:.74;transition-duration:.16s}
+:is(.toolbar,.topbar,dialog).lg-lit:active::after {opacity:1}
+.toolbar,.topbar {padding:10px 13px 10px 20px; gap:9px; margin:0;min-height:54px}
+.toolbar .brand,.ide-title {display:flex;align-items:center;gap:8px;color:var(--cfds-text);font-size:14px;letter-spacing:-.2px;white-space:nowrap;font-weight:650}
+.toolbar .brand::before,.ide-title::before {
+  content:"";width:21px;height:21px;background-color:var(--lg-blue);mask:var(--lg-icon) center / contain no-repeat
+}
+.toolbar .status {font-size:11.5px;overflow-wrap:anywhere;min-width:0;flex:1 1 48px}
+.toolbar .status:empty {flex-basis:0}
+.actions,.top-left,.top-right {gap:5px;min-width:0}
+.toolbar .actions {margin-left:auto;justify-content:flex-end}
+:host(:is([data-cfds-glass="blog"],[data-cfds-glass="comment"])) .toolbar {margin:8px 0 12px;min-height:0;padding:7px 10px 7px 16px}
+:host([data-cfds-glass="comment"]) .toolbar {box-shadow:none;background:var(--lg-neutral);backdrop-filter:none}
+:is(.toolbar,.topbar,.buttons,.sound-actions,.pane-head) :is(button,a),.ide-link {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;
+  font:550 13px/1.25 var(--cfds-font); padding:6px 12px; border:0;white-space:nowrap;
+  color:var(--tone,var(--cfds-text));background:var(--fill,var(--lg-neutral));border-radius:999px;
+  box-shadow:inset 0 1px .8px var(--lg-inset),inset 0 -1px .5px var(--cfds-border);
+  transition:transform .36s var(--spring),background-color .18s,color .18s,box-shadow .2s;
+}
+:is(.toolbar,.topbar,.buttons,.pane-head) :is(.primary,.run-current,.translate-now,.submit-link,.submit-btn,.luogu-link,.luogu-btn,.run-btn,.ide-btn) {
+  --fill:color-mix(in srgb,var(--tone) var(--lg-wash),transparent);
+  background-color:var(--fill); color:var(--tone)
+}
+.primary,.translate-now,.run-current {--tone:var(--lg-blue)}
+.submit-link,.submit-btn {--tone:var(--lg-orange)}
+.luogu-link,.luogu-btn,.run-btn {--tone:var(--lg-green)}
+.ide-btn {--tone:var(--lg-indigo)}
+.toolbar .actions .luogu-btn.retry {--tone:var(--cfds-danger)}
+.toolbar .actions .luogu-btn.missing {--tone:var(--cfds-muted)}
+.toolbar .actions button:not([class]) {background:transparent;box-shadow:none;color:var(--cfds-muted)}
+.toolbar .actions .config-btn {color:var(--cfds-text)}
+.toolbar .actions :is(button,a)::before {
+  content:"";width:15px;height:15px;background:currentColor;mask:var(--lg-icon) center / contain no-repeat
+}
+.toolbar .actions button:not([class]):nth-child(2)::before {display:none}
+:is(.toolbar,.topbar,dialog,.pane-head) :is(a,button):hover {filter:none}
+@media (hover:hover) and (pointer:fine) {
+  :is(.toolbar,.topbar,dialog,.pane-head) :is(button:not(:disabled),a):hover {
+    transform:scale(1.035);transition-duration:.18s;
+    background-color:color-mix(in srgb,var(--tone,var(--cfds-muted)) 18%,var(--lg-neutral));
+    box-shadow:inset 0 1px var(--lg-edge),0 2px 5px var(--cfds-border)
+  }
+}
+:is(.toolbar,.topbar,dialog,.pane-head) :is(button:not(:disabled),a):active {
+  transform:scale(.966,.954);transition-duration:85ms;box-shadow:inset 0 1px 3px var(--lg-shade)
+}
+@container (max-width:935px) {
+  .toolbar .actions :is(button,a) {padding-inline:9px}
+  .toolbar .actions {gap:4px}
+}
+@container (max-width:820px) {
+  .toolbar {padding:9px 11px 9px 15px;gap:5px}
+  .toolbar .actions {gap:3px}
+  .toolbar .actions :is(button,a) {padding:6px 9px;font-size:12.5px}
+  .toolbar .actions button:not([class])::before {display:none}
+  .toolbar .status:not(:empty) {font-size:11px;flex-basis:34px}
+  .toolbar .actions :is(button,a) {padding-inline:8px}
+  .toolbar .status.error {order:3;flex-basis:100%;padding:0 9px}
+}
+@container (max-width:750px) and (min-width:691px) {
+  .toolbar .actions :is(button,a)::before {display:none}
+}
+@container (max-width:690px) {
+  .toolbar {border-radius:25px;padding:10px 12px;gap:7px}
+  .toolbar .actions {flex-basis:100%;justify-content:flex-start;gap:5px}
+  .toolbar .status:not(:empty) {order:0;flex:1;text-align:right}
+  .toolbar .status.error {text-align:left;flex-basis:100%;padding:0}
+  .toolbar .actions :is(button,a) {min-height:33px}
+}
+@container (max-width:475px) {
+  .toolbar .actions :is(button,a) {padding:6px 10px}
+  .toolbar .actions :is(button,a)::before {display:none}
+  .toolbar .brand {font-size:13px;padding-left:4px}
+  .toolbar .brand::before {width:18px;height:18px}
+}
+dialog {
+  position:fixed; inset:0; padding:0; width:486px;max-width:94vw;max-height:min(92vh,92dvh);
+  background:linear-gradient(142deg,var(--lg-sheen),transparent 40%),var(--lg-modal);
+  backdrop-filter:blur(20px) saturate(150%);overflow:hidden;
+  box-shadow:var(--lg-shadow),0 24px 72px -16px #0c182c40,inset 0 1px 2px var(--lg-edge);
+}
+dialog[open] {animation:lg-in .34s cubic-bezier(.18,.85,.23,1.09)}
+dialog[open]::backdrop {animation:lg-fade .26s ease-out}
+@keyframes lg-in {from{opacity:0;transform:scale(.955) translateY(9px)}to{opacity:1;transform:none}}
+@keyframes lg-fade {from{opacity:0}to{opacity:1}}
+dialog form {max-height:inherit;overflow:auto;overscroll-behavior:contain;padding:24px 26px 20px;scrollbar-width:thin}
+dialog input::placeholder {color:var(--cfds-muted);opacity:1}
+dialog .eyebrow {color:var(--lg-blue);font-weight:650;font-size:13px}
+dialog h2 {font-size:23px;letter-spacing:-.5px;margin-bottom:5px}
+dialog .muted {line-height:1.6}
+dialog :is(input[type=password],select),.topbar select {
+  background:var(--lg-field);border-color:var(--cfds-border);padding:9px 12px;box-shadow:inset 0 1px 2px var(--cfds-border)
+}
+dialog .style-options {margin-top:17px}
+dialog .style-options legend {margin-bottom:7px}
+dialog .style-options:first-of-type {display:grid;grid-template-columns:repeat(4,1fr);gap:3px}
+dialog .style-options:first-of-type label {
+  position:relative;justify-content:center;font-size:12.5px;margin:0;padding:9px 2px;white-space:nowrap;
+  border:none;background:var(--lg-neutral);color:var(--cfds-muted);transition:background .18s
+}
+dialog .style-options:first-of-type input {position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer}
+dialog .style-options:first-of-type label:has(:checked) {background:var(--lg-field);color:var(--lg-blue);font-weight:650;box-shadow:var(--lg-shadow),inset 0 1px var(--lg-edge)}
+dialog .style-options:first-of-type label:has(:focus-visible) {outline:2px solid var(--cfds-focus);outline-offset:1px}
+dialog .style-options:nth-of-type(2) label,.sound-options label {background:none;border:none;padding:0;display:inline-flex;align-items:center;gap:8px;margin:2px 18px 3px 0;font-weight:450;cursor:pointer}
+dialog input[type=checkbox]:focus-visible {outline:2px solid var(--cfds-focus);outline-offset:2px}
+dialog input[type=checkbox] {
+  appearance:none;display:inline-block;margin:0;position:relative;width:39px;height:23px;cursor:pointer;
+  border:none;border-radius:16px;background:var(--lg-track);box-shadow:inset 0 1px 3px var(--cfds-border);transition:background .22s
+}
+dialog input[type=checkbox]::after {
+  content:"";position:absolute;left:2px;top:2px;width:19px;height:19px;border-radius:14px;
+  background:linear-gradient(145deg,#fff,#f6fbffff 48%,#e4eff8e6);box-shadow:inset 0 1px 2px white,0 1px 3px #10253855;
+  transition:transform .35s var(--spring),width .2s
+}
+dialog input[type=checkbox]:checked {background:var(--lg-switch)}
+dialog input[type=checkbox]:checked::after {transform:translateX(16px)}
+dialog input[type=checkbox]:active::after {width:23px}
+dialog input[type=checkbox]:checked:active::after {transform:translateX(12px)}
+dialog .style-preview {padding:11px 14px;border-radius:15px;background:var(--lg-neutral);margin-top:13px}
+dialog .style-preview .cfds-line {margin-bottom:0}
+dialog .sound-options {padding:12px 0;border-block:1px solid var(--cfds-border)}
+dialog .sound-options[open] summary {margin-bottom:10px}
+dialog .buttons {margin:15px 0 0;flex-direction:row-reverse}
+dialog .buttons button {min-width:83px;min-height:35px}
+dialog .buttons .primary {background:var(--cfds-primary);color:var(--cfds-on-primary)}
+dialog .buttons .primary:not(:disabled):hover {background:color-mix(in srgb,var(--cfds-primary),var(--cfds-text) 10%)}
+dialog .forget {display:block;margin:5px 0 0 auto;padding:6px 2px}
+dialog .buttons:not(:has(:nth-child(3))) + .forget {position:relative;margin:-31px auto 0 0}
+@media(max-width:490px) {
+  dialog form {padding:20px}
+  dialog .style-options:first-of-type {grid-template-columns:repeat(2,1fr)}
+  dialog .buttons:not(:has(:nth-child(3))) + .forget,dialog .forget {margin:9px 0 0}
+}
+.topbar {margin:9px 12px;flex-shrink:0;z-index:2;border-radius:26px}
+.topbar select {border-radius:18px;max-width:min(240px,100%);padding:7px 10px}
+.splitter {width:9px;touch-action:none;background:var(--cfds-page)}
+.splitter::after {inset:calc(50% - 27px) 3px;border-radius:9px;background:var(--cfds-control-border);transition:transform .23s var(--spring),background .18s}
+.splitter:is(:hover,.dragging)::after {transform:scale(1.6,1.25);background:var(--lg-blue)}
+.editor-wrap,.code-area,.io-box {background:var(--cfds-code)}
+.statement-scroll {line-height:1.8}
+.statement-scroll .cfds-main-title {font-size:19px}
+.statement-scroll .cfds-line {margin-top:0}
+.tab.active {background:var(--lg-neutral);border-color:transparent;color:var(--lg-blue)}
+@media(max-width:780px),(max-height:540px) {
+  :host([data-cfds-glass="ide"]) {overflow:auto}
+  .topbar {margin:6px;padding:9px;gap:5px;border-radius:19px}
+  .topbar :is(button,select) {min-height:29px;font-size:12px;padding:5px 8px}
+  .workspace {overflow:visible;min-height:420px}
+  .right-pane,.left-pane {min-width:0}
+}
+@media(max-width:780px) {
+  .workspace {min-height:620px}
+  .left-pane {height:30%}
+  .runner {height:48%}
+  .io-grid {grid-template-rows:repeat(3,minmax(78px,1fr))}
+}
+@media (prefers-reduced-motion:reduce) {
+  *,*::before,*::after,dialog[open]::backdrop {animation:none!important;transition:none!important}
+  :is(button,a):is(:hover,:active) {transform:none!important}
+  :is(.toolbar,.topbar,dialog).lg-lit::after {display:none}
+}
+@media (forced-colors:active),(prefers-reduced-transparency:reduce),(prefers-contrast:more) {
+  .toolbar,.topbar,dialog {-webkit-backdrop-filter:none;backdrop-filter:none;background:var(--cfds-panel);border:1px solid var(--cfds-control-border)}
+  :is(.toolbar,.topbar,dialog).lg-lit::after {display:none}
+}
+@media (forced-colors:active) {
+  dialog input[type=checkbox] {appearance:auto}
+  dialog input[type=checkbox]::after {display:none}
+  dialog .style-options:first-of-type label:has(:checked) {outline:2px solid Highlight}
+}
+@media print {.toolbar,dialog{display:none}}
+@supports not (backdrop-filter:blur(1px)) {
+  .toolbar,.topbar,dialog {background-color:var(--cfds-panel)}
+}
+@media (pointer:coarse) {
+  .actions :is(button,a),.topbar :is(button,select) {min-height:36px}
+}
+@supports not (backdrop-filter:url(#cfds-test)) {
+  .toolbar,.topbar {background-color:var(--lg-modal)}
+}
+/* Symbols */
+.toolbar .brand {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%204h14a3%203%200%200%201%203%203v7a3%203%200%200%201-3%203h-5l-5%204v-4H5a3%203%200%200%201-3-3V6Q2%204%203%204%20M6%208h10M6%2012h6%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .primary {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%206h12M8%203v3M11%206q-1%207-8%2010M5%209q2%204%206%205M12%2021l5-12%205%2012M14%2017h6%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .submit-link {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%2010%2021%203l-7%2018-3-8zM11%2013%2021%203%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .ide-btn,.ide-title {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M7%207%202%2012l5%205M17%207l5%205-5%205M14%204l-4%2016%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .luogu-btn,.toolbar .luogu-link {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M2%2019%209%205l7%2014zM12%2011l3-5%207%2013h-6M6%2012h6%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .actions button:not([class]) {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M9%209h11v12H9zM15%206V3H4v12h2%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+.toolbar .config-btn {--lg-icon:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cpath%20d%3D%22M3%207h3m6%200h9M3%2017h9m6%200h3M6%207a3%203%200%201%200%206%200%203%203%200%201%200-6%200M12%2017a3%203%200%201%200%206%200%203%203%200%201%200-6%200%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22/%3E%3C/svg%3E")}
+`;
+
+    // Rounded rectangle = the inner rectangle swept by a circle of radius r.
+    // Sample towards its centre along the inward normal. The flat core is neutral.
+    function displacement(w, h, r) {
+      const key = [w,h,r].join('/');
+      if (maps.has(key)) return maps.get(key);
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      const pixels = ctx.createImageData(w,h);
+      const rim = Math.min(optics.rim,r);
+      const profile = new Float32Array(129);
+      for (let i = 0; i <= 128; ++i) {
+        // Rounded shoulder, Snell refraction from air into glass.
+        const sin = 1 - (i / 128) ** 1.55;
+        const bend = Math.asin(sin) - Math.asin(sin / optics.index);
+        profile[i] = 127 * Math.tan(bend) / Math.tan(Math.acos(1 / optics.index));
+      }
+      for (let y = 0, k = 0; y < h; ++y) {
+        const ny = Math.max(r-y-.5,0) - Math.max(y+.5-h+r,0);
+        for (let x = 0; x < w; ++x, k += 4) {
+          const nx = Math.max(r-x-.5,0) - Math.max(x+.5-w+r,0);
+          const len = Math.sqrt(nx*nx + ny*ny);
+          const d = r - len;
+          const a = d < rim && len > 0 ? profile[Math.max(0,Math.round(128*d/rim))] / len : 0;
+          pixels.data[k] = 128 + nx*a;
+          pixels.data[k+1] = 128 + ny*a;
+          pixels.data[k+3] = 255;
+        }
+      }
+      ctx.putImageData(pixels,0,0);
+      const url = canvas.toDataURL('image/png');
+      if (maps.size >= optics.cacheSize) maps.delete(maps.keys().next().value);
+      maps.set(key,url);
+      return url;
+    }
+
+    function svgNode(name, attrs) {
+      const node = document.createElementNS('http://www.w3.org/2000/svg',name);
+      for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,value);
+      return node;
+    }
+    function lensFor(el, root, signal) {
+      if (!window.CSS?.supports || !window.ResizeObserver || !window.SVGFEDisplacementMapElement ||
+          !CSS.supports('backdrop-filter','url(#lens)') || !/Chrom(e|ium)\//.test(navigator.userAgent) ||
+          navigator.hardwareConcurrency <= 2 || navigator.deviceMemory <= 2 ||
+          matchMedia('(forced-colors: active), (prefers-reduced-transparency: reduce)').matches) return;
+      const id = 'cfds-lens-' + ++serial;
+      const svg = svgNode('svg',{width:0,height:0,'aria-hidden':'true',style:'position:absolute;pointer-events:none'});
+      const filter = svgNode('filter',{id,x:0,y:0,width:'100%',height:'100%','color-interpolation-filters':'sRGB'});
+      const image = svgNode('feImage',{x:0,y:0,width:'100%',height:'100%',preserveAspectRatio:'none',result:'map'});
+      const offset = svgNode('feDisplacementMap',{in:'SourceGraphic',in2:'map',xChannelSelector:'R',
+        yChannelSelector:'G',scale:2 * optics.thickness});
+      filter.append(image,offset);
+      svg.append(filter);
+      root.append(svg);
+      let timer, revision = 0, last = '';
+      const clear = () => el.style.removeProperty('--lg-lens');
+      image.addEventListener('error',() => { last = ''; clear(); },{signal});
+      async function update() {
+        if (signal.aborted || !el.isConnected) return;
+        const rect = el.getBoundingClientRect();
+        const w = Math.ceil(rect.width), h = Math.ceil(rect.height);
+        const r = Math.min(w/2,h/2,parseFloat(getComputedStyle(el).borderTopLeftRadius));
+        if (!r || w*h > optics.maxPixels) { last = ''; clear(); return; }
+        if (last === [w,h,r].join('/')) {
+          el.style.setProperty('--lg-lens','url(#' + id + ')');
+          return;
+        }
+        const current = revision;
+        try {
+          const url = displacement(w,h,r);
+          // Verify data: images are permitted before switching away from CSS frost.
+          const bitmap = new Image();
+          bitmap.src = url;
+          await bitmap.decode();
+          if (signal.aborted || current !== revision || !el.isConnected) return;
+          // Percent sizing of feImage can resolve against a zero-size SVG viewport.
+          image.setAttribute('width',w);
+          image.setAttribute('height',h);
+          offset.setAttribute('scale',2 * Math.min(optics.thickness,r * .75));
+          image.setAttribute('href',url);
+          el.style.setProperty('--lg-lens','url(#' + id + ')');
+          last = [w,h,r].join('/');
+        } catch {
+          if (!signal.aborted && current === revision) clear();
+        }
+      }
+      const observer = new ResizeObserver(() => {
+        ++revision;
+        clearTimeout(timer);
+        if (!last) update();
+        else {
+          // Stale maps would leave a displaced strip along the newly exposed edge.
+          clear();
+          timer = setTimeout(update,90);
+        }
+      });
+      observer.observe(el,{box:'border-box'});
+      signal.addEventListener('abort',() => {
+        clearTimeout(timer); observer.disconnect(); clear(); svg.remove();
+      },{once:true});
+    }
+
+    function illumination(el, signal) {
+      let frame = 0, x, y;
+      function render() {
+        frame = 0;
+        const rect = el.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        el.style.setProperty('--lg-x', (x-rect.left).toFixed(1) + 'px');
+        el.style.setProperty('--lg-y', (y-rect.top).toFixed(1) + 'px');
+        el.classList.add('lg-lit');
+      }
+      function move(e) {
+        if (e.pointerType === 'touch' && e.type !== 'pointerdown') return;
+        x = e.clientX; y = e.clientY;
+        if (!frame) frame = requestAnimationFrame(render);
+      }
+      function reset() {
+        cancelAnimationFrame(frame); frame = 0;
+        el.classList.remove('lg-lit');
+      }
+      for (const type of ['pointermove','pointerdown']) el.addEventListener(type,move,{passive:true,signal});
+      for (const type of ['pointerleave','pointercancel']) el.addEventListener(type,reset,{signal});
+      el.addEventListener('pointerup',e => { if (e.pointerType === 'touch') reset(); },{signal});
+      signal.addEventListener('abort',() => {
+        reset(); el.style.removeProperty('--lg-x'); el.style.removeProperty('--lg-y');
+      },{once:true});
+    }
+
+    function mount(host) {
+      if (!enabled || mounted.has(host) || !surfaces.has(host) || !host.isConnected) return;
+      const {el,kind} = surfaces.get(host);
+      const root = el.getRootNode();
+      const sheet = make('style',shadowCss);
+      const controller = new AbortController(), signal = controller.signal;
+      mounted.set(host,() => {
+        controller.abort(); sheet.remove(); host.removeAttribute('data-cfds-glass');
+      });
+      host.setAttribute('data-cfds-glass',kind);
+      root.append(sheet);
+      if (kind === 'problem' || kind === 'ide') lensFor(el,root,signal);
+      if (kind !== 'comment' && !matchMedia('(prefers-reduced-motion: reduce)').matches) illumination(el,signal);
+    }
+    function remove(host) {
+      mounted.get(host)?.();
+      mounted.delete(host);
+    }
+    function sync(on) {
+      if (enabled === on) return;
+      enabled = on;
+      if (enabled) {
+        document.querySelectorAll('div[data-cfds-v1]').forEach(mount);
+      } else {
+        mounted.forEach((_,host) => remove(host));
+        maps.clear();
+      }
+    }
+    return {
+      sync, remove,
+      ready() {
+        document.head.append(make('style',pageCss));
+      },
+      register(el,kind) {
+        const host = el.getRootNode().host;
+        surfaces.set(host,{el,kind});
+        mount(host);
+      },
+      // Reuse the existing page observer for dynamic navigation and discarded posts.
+      reconcile(records) {
+        if (!enabled) return;
+        if (records.some(r => Array.from(r.removedNodes).some(n => n.nodeType === 1))) {
+          mounted.forEach((_,host) => { if (!host.isConnected) remove(host); });
+        }
+        for (const r of records) for (const n of r.addedNodes) {
+          if (n.nodeType !== 1) continue;
+          if (surfaces.has(n)) mount(n);
+          else if (!n.hasAttribute(own)) n.querySelectorAll('div[data-cfds-v1]').forEach(mount);
+        }
+      },
+    };
+  }
+
   function savedTheme() {
     const value = GM_getValue(THEME_KEY, 'classic');
     return uiThemes.some(([id]) => id === value) ? value : 'classic';
@@ -66,6 +534,7 @@
     if (!root) return;
     if (theme && theme !== 'classic') root.setAttribute('data-cfds-theme', theme);
     else root.removeAttribute('data-cfds-theme');
+    glass.sync(theme === 'liquid');
   }
   function applySavedTheme() {
     applyTheme(savedTheme());
@@ -808,7 +1277,7 @@
 
     const topRight = make('div', null, 'top-right');
     const runAllBtn = button('运行样例', 'run-btn');
-    const runCurBtn = button('运行当前');
+    const runCurBtn = button('运行当前', 'run-current');
     const stopBtn = button('停止'); stopBtn.hidden = true;
     const submitBtn = button('提交', 'submit-btn');
     const exitBtn = button('退出');
@@ -820,7 +1289,7 @@
     const leftHead = make('div', null, 'pane-head');
     const leftTitle = make('span', '题面');
     const leftActions = make('div', null, 'top-right');
-    const transNowBtn = button('翻译');
+    const transNowBtn = button('翻译', 'translate-now');
     leftActions.append(transNowBtn);
     leftHead.append(leftTitle, leftActions);
     const stmtScroll = make('div', null, 'statement-scroll');
@@ -1175,7 +1644,7 @@
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     const onGlobalKey = e => {
-      if (e.key === 'Escape' && !e.defaultPrevented && !running) close();
+      if (e.key === 'Escape' && !closeSettings && !e.defaultPrevented && !running) close();
     };
     window.addEventListener('keydown', onGlobalKey);
     function close() {
@@ -1183,12 +1652,14 @@
       saveDraftNow();
       window.removeEventListener('keydown', onGlobalKey);
       document.documentElement.style.overflow = prevOverflow;
+      glass.remove(host);
       host.remove();
       closeIde = null;
     }
     exitBtn.addEventListener('click', close);
     closeIde = close;
     document.body.append(host);
+    glass.register(topbar, 'ide');
     codeArea.focus();
     fetchIdeLangs(problem.scope).then(items => {
       if (host.isConnected && items?.length) fillLangSelect(items, draft?.lang || savedIdeLang());
@@ -2478,7 +2949,7 @@
       form.append(forget);
     }
     root.append(dlg); dlg.append(form); document.body.append(host);
-    function close() { input.value = ''; applySavedTheme(); if (dlg.open) dlg.close(); host.remove(); closeSettings = null; }
+    function close() { input.value = ''; applySavedTheme(); if (dlg.open) dlg.close(); glass.remove(host); host.remove(); closeSettings = null; }
     async function storeThen(translate) {
       if (save.disabled) return;
       const enteredKey = input.value.trim();
@@ -2506,7 +2977,9 @@
     justSave.addEventListener('click',() => storeThen(false));
     later.addEventListener('click',close);
     dlg.addEventListener('cancel',e => { e.preventDefault(); close(); });
-    closeSettings = close; dlg.showModal();
+    closeSettings = close;
+    glass.register(dlg, 'settings');
+    dlg.showModal();
     (hasKey ? bold : input).focus();
   }
 
@@ -2548,7 +3021,7 @@
     const bar = make('div',null,'toolbar'); bar.setAttribute('role','region'); bar.setAttribute('aria-label','CF 双语' + name);
     const status = make('span','','status'); status.setAttribute('role','status'); status.setAttribute('aria-live','polite');
     const action = '翻译';
-    const translate = button(action,'primary'), configure = button('设置'), stop = button('取消');
+    const translate = button(action,'primary'), configure = button('设置', 'config-btn'), stop = button('取消');
     stop.hidden = true;
     const actions = make('div',null,'actions'); actions.append(translate,stop);
     const state = {busy:false, panel:null, source:[]};
@@ -2557,7 +3030,7 @@
       const problem = problemContext(location.pathname);
       if (problem) {
         actions.append(submitProblemLink(problem));
-        const ideBtn = button('IDE');
+        const ideBtn = button('IDE', 'ide-btn');
         ideBtn.title = '进入分屏 IDE 模式（编写代码、试运行样例并提交）';
         ideBtn.addEventListener('click', () => openIdeMode(problem, target, () => (target.contains(state.panel) ? state.panel : null), start));
         actions.append(ideBtn);
@@ -2576,6 +3049,7 @@
     actions.append(copyChinese,configure);
     bar.append(make('span','双语' + name,'brand'),status,actions); root.append(bar);
     if (kind === 'comment') target.prepend(host); else target.before(host);
+    glass.register(bar, kind);
     function display(on) {
       state.panel.hidden = !on;
       copyChinese.hidden = !on;
@@ -2648,10 +3122,11 @@
     applySavedStyle();
     document.head.append(make('style', translationCss +
       '.cfds-comment-launch{background:transparent;color:inherit;border:1px solid var(--cfds-control-border,#83aaa5);border-radius:var(--cfds-btn-radius,4px);cursor:pointer;font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);padding:2px 8px;margin:0 0 4px}'));
+    glass.ready();
     const syncNightMode = addNightSwitch(nightSurfaceRepair());
     function syncAppearance() {
       applySavedStyle();
-      applySavedTheme();
+      if (!closeSettings) applySavedTheme();
       syncNightMode();
     }
     document.addEventListener('visibilitychange', () => {
@@ -2661,6 +3136,7 @@
     document.querySelectorAll(uiControls).forEach(localizeControl);
     document.querySelectorAll(readingTargets).forEach(mount);
     new MutationObserver(records => {
+      glass.reconcile(records);
       const controls = new Set();
       for (const record of records) {
         const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
