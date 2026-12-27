@@ -1,8 +1,8 @@
-# CF 双语题面 · DeepSeek 1.14.0
+# CF 双语题面 · DeepSeek 1.14.1
 
 [一键安装篡改猴脚本](https://raw.githubusercontent.com/opekefuya64-oss/cf-deepseek-translator/main/cf-deepseek-translator.user.js) · [下载 ZIP 安装包](https://raw.githubusercontent.com/opekefuya64-oss/cf-deepseek-translator/main/CF-DeepSeek.zip)
 
-**本地安装 1.14.0**　请使用与本文同目录的 [用户脚本](cf-deepseek-translator.user.js) 或 [篡改猴导入包](CF-DeepSeek.zip)。上方链接始终指向 GitHub 主分支，可能与本地版本不同。已有用户建议先备份脚本和设置，再在原脚本中覆盖源码并保存，避免重复安装。确认管理面板显示 1.14.0 后刷新页面。
+**本地安装 1.14.1**　请使用与本文同目录的 [用户脚本](cf-deepseek-translator.user.js) 或 [篡改猴导入包](CF-DeepSeek.zip)。上方链接始终指向 GitHub 主分支，可能与本地版本不同。已有用户建议先备份脚本和设置，再在原脚本中覆盖源码并保存，避免重复安装。确认管理面板显示 1.14.1 后刷新页面。
 
 在 Chrome 的篡改猴中双语阅读 Codeforces 题面、首页博文和博客评论。导航和常用按钮直接显示中文。比赛入口显示「报名」，创建账号的入口显示「注册」。点击翻译时，脚本会使用你的 DeepSeek API 密钥。
 
@@ -39,6 +39,8 @@
 同一弹窗中的「界面风格」可切换 **「经典」**（默认，青绿色系，贴合 Codeforces 原生风格）、**「Antigravity」**（简洁中性色、胶囊按钮）和 **「Liquid Glass」**（全站玻璃、纯色或本地图片、分屏工作区），均适配浅色与夜间模式。切换选项时可实时预览，点「保存」后生效，取消则恢复原样。
 
 ### Liquid Glass 2.0
+
+**1.14.1** 修复了博客和题库等二级导航中选中项背后的灰色方块、下沿裁切和悬停时高亮消失的问题。
 
 在题面上方点 **设置 → 界面风格 → Liquid Glass**，也可以从篡改猴菜单里的「CF 双语题面：翻译设置」进入。未配置密钥时可以只保存外观。新用户仍默认使用经典。此前的 Apple 选项从 1.13.1 起已合并到 Liquid Glass，旧选择会自动识别。
 

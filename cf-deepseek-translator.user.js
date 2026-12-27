@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         CF 双语题面 · DeepSeek
 // @namespace    local.cf.bilingual.deepseek
-// @version      1.14.0
+// @version      1.14.1
 // @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
 // @license      MIT
 // @match        https://codeforces.com/*
@@ -169,13 +169,16 @@ html[data-cfds-theme="liquid"] {
   html:root[data-cfds-theme="liquid"] .menu-box .menu-list-container {margin:0!important;padding:0!important;flex:1 1 auto;min-width:0;height:auto!important;overflow:visible}
   html:root[data-cfds-theme="liquid"] .menu-box form {float:none!important;margin:0 0 0 auto!important;max-width:100%}
   html:root[data-cfds-theme="liquid"] .menu-box input.search {margin:0!important;width:132px;max-width:100%;box-sizing:border-box;padding:6px 12px!important;border-radius:99px}
-  html:root[data-cfds-theme="liquid"] :is(ul.menu-list,.second-level-menu,.second-level-menu-list) {
+  html:root[data-cfds-theme="liquid"] ul.menu-list,
+  html:root[data-cfds-theme="liquid"] :is(.second-level-menu,.second-level-menu-list) {
     float:none!important;display:flex;flex-wrap:wrap;align-items:center;gap:3px;position:static!important;
     height:auto!important;margin:0!important;padding:0!important;list-style:none;line-height:1.4
   }
   html:root[data-cfds-theme="liquid"] .second-level-menu,html:root[data-cfds-theme="liquid"] .second-level-menu-list:not(.second-level-menu *) {margin:8px 0 12px!important;gap:6px}
-  html:root[data-cfds-theme="liquid"] .second-level-menu-list {width:fit-content;max-width:100%;padding:3px!important;box-sizing:border-box;
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list {width:fit-content;max-width:100%;padding:3px!important;box-sizing:border-box;overflow:visible;
     background:var(--lg-regular)!important;box-shadow:inset 0 1px var(--lg-rim);border-radius:17px}
+  /* The site injects a separate sliding background. Only the link paints the glass selection. */
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list > li.backLava {display:none!important}
   html:root[data-cfds-theme="liquid"] .menu-box .menu-list-container .menu-list {background:transparent!important}
   html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) li {
     float:none!important;background:none!important;padding:0!important;margin:0!important;border:0!important;line-height:1.45
@@ -185,14 +188,18 @@ html[data-cfds-theme="liquid"] {
     text-decoration:none!important;padding:7px 11px!important;border-radius:99px!important;white-space:nowrap;
     color:var(--cfds-text)!important;background:transparent!important;border:none!important
   }
-  html:root[data-cfds-theme="liquid"] .second-level-menu-list a:not(.rated-user) {font-size:12px;padding:5px 10px!important}
-  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list,.pagination) :is(.current,.active,.selected) a:not(.rated-user),
-  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) a[aria-current="page"],html:root[data-cfds-theme="liquid"] .pagination .page-index.active {
-    background:var(--lg-field)!important;color:var(--lg-blue)!important;
-    box-shadow:0 2px 7px var(--lg-shade),inset 0 1px var(--lg-rim);border-radius:99px
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list a:not(.rated-user) {
+    display:block;float:none;position:static;z-index:auto;height:auto;margin:0;overflow:visible;
+    font-size:12px;padding:5px 10px!important
   }
   html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list,.pagination) a:not(.rated-user):hover,
   html:root[data-cfds-theme="liquid"] :is(.cfds-appearance,.cfds-night-toggle,.tag-box,.input-output-copier):hover {background:var(--lg-hover)!important}
+  html:root[data-cfds-theme="liquid"] .second-level-menu-list:not(:has(> :is(.current,.active,.selected),a[aria-current="page"])) > li.selectedLava > a:not(.rated-user),
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list,.pagination) :is(.current,.active,.selected) a:not(.rated-user),
+  html:root[data-cfds-theme="liquid"] :is(.menu-list,.second-level-menu-list) a[aria-current="page"]:not(.rated-user),html:root[data-cfds-theme="liquid"] .pagination .page-index.active {
+    background:var(--lg-field)!important;color:var(--lg-blue)!important;
+    box-shadow:0 2px 7px var(--lg-shade),inset 0 1px var(--lg-rim);border-radius:99px
+  }
   html:root[data-cfds-theme="liquid"] :is(.roundbox,.datatable) :is(.caption,.bottom-links,.titled),html:root[data-cfds-theme="liquid"] :is(.topic .meta,.ui-dialog-titlebar,.ui-widget-header) {
     border-color:var(--cfds-border)!important;background:var(--lg-stripe)!important;color:var(--cfds-text)!important
   }
