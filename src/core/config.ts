@@ -1,0 +1,15 @@
+export const ENDPOINT = 'https://api.deepseek.com/chat/completions';
+export const KEY = 'cfds.key';
+export const MODEL = 'cfds.model';
+export const CACHE = 'cfds.cache.v1';
+export const LUOGU_CACHE_KEY = 'cfds.luogu.v1';
+export const STYLE_KEY = 'cfds.translationStyle';
+export const NIGHT_KEY = 'cfds.nightMode';
+export const THEME_KEY = 'cfds.uiTheme';
+export const IDE_DRAFT_KEY = 'cfds.ide.draft.v1';
+export const IDE_LANG_KEY = 'cfds.ide.lang.v1';
+export const IDE_LANGS_CACHE_KEY = 'cfds.ide.langs.v1';
+export const IDE_FONT_SIZE_KEY = 'cfds.ide.fontSize.v1';
+export const IDE_TRANSFER_KEY = 'cfds.ide.transfer.v1';
+export const SOUND_KEY = 'cfds.verdictSounds';
+export const SOUND_DEFAULTS_KEY = 'cfds.verdictSoundDefaults';

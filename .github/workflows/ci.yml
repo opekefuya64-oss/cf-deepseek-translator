@@ -1,0 +1,28 @@
+name: Userscript checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run package
+      - run: npm run verify
+      - name: Check committed distribution files
+        run: git diff --exit-code --stat -- cf-deepseek-translator.user.js CF-DeepSeek.zip
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e

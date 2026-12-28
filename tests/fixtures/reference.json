@@ -1,0 +1,128 @@
+{
+  "items": [
+    {
+      "id": "p0_0",
+      "text": "A. Add two numbers",
+      "symbols": {}
+    },
+    {
+      "id": "p1_0",
+      "text": "Given two integers ⟦1⟧, compute their sum. Keep ⟦2⟧ intact.",
+      "symbols": {
+        "⟦1⟧": "$$$a+b$$$",
+        "⟦2⟧": "YES"
+      }
+    },
+    {
+      "id": "p2_0",
+      "text": "Value ⟦1⟧ is positive.",
+      "symbols": {
+        "⟦1⟧": "x^2"
+      }
+    },
+    {
+      "id": "p4_0",
+      "text": "Read the two integers.",
+      "symbols": {}
+    },
+    {
+      "id": "p6_0",
+      "text": "Print the sum.",
+      "symbols": {}
+    }
+  ],
+  "valid": [
+    true,
+    false,
+    false
+  ],
+  "lengths": [
+    3099,
+    3003
+  ],
+  "samples": [
+    {
+      "label": "样例 1",
+      "input": "3 4\n5 6",
+      "expected": "7\n11",
+      "custom": false
+    }
+  ],
+  "comparison": [
+    "pass",
+    "fail",
+    "fail"
+  ],
+  "style": {
+    "bold": false,
+    "framed": false
+  },
+  "theme": "classic",
+  "routes": [
+    {
+      "path": "/problemset/problem/4/A",
+      "problem": {
+        "path": "/problemset/problem/4/A",
+        "scope": "/problemset",
+        "contest": "4",
+        "index": "A",
+        "code": "4A",
+        "archive": true
+      },
+      "pid": "CF4A"
+    },
+    {
+      "path": "/contest/2100/problem/c1",
+      "problem": {
+        "path": "/contest/2100/problem/c1",
+        "scope": "/contest/2100",
+        "contest": "2100",
+        "index": "C1",
+        "code": "2100C1",
+        "archive": false
+      },
+      "pid": "CF2100C1"
+    },
+    {
+      "path": "/gym/3/problem/A",
+      "problem": {
+        "path": "/gym/3/problem/A",
+        "scope": "/gym/3",
+        "contest": "3",
+        "index": "A",
+        "code": "3A",
+        "archive": false
+      },
+      "pid": null
+    },
+    {
+      "path": "/group/x/contest/4/problem/A",
+      "problem": {
+        "path": "/group/x/contest/4/problem/A",
+        "scope": "/group/x/contest/4",
+        "contest": "4",
+        "index": "A",
+        "code": "4A",
+        "archive": false
+      },
+      "pid": null
+    },
+    {
+      "path": "/problemsets/acmsguru/problem/99999/100",
+      "problem": {
+        "path": "/problemsets/acmsguru/problem/99999/100",
+        "scope": "/problemsets/acmsguru",
+        "contest": "99999",
+        "index": "100",
+        "code": "99999100",
+        "archive": true
+      },
+      "pid": null
+    },
+    {
+      "path": "/contest",
+      "problem": null,
+      "pid": null
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+    :host{all:initial;position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;font:13px/1.45 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif);color:var(--cfds-text,#1e293b);background:var(--cfds-page,#f7f9f9);color-scheme:var(--cfds-scheme,light)}
+    *,*::before,*::after{box-sizing:border-box}
+    button,select,textarea,input{font:inherit;color:inherit}
+    button,.ide-link{display:inline-flex;align-items:center;justify-content:center;gap:4px;border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-btn-radius,5px);padding:4px 10px;background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a);cursor:pointer;font-size:12.5px;line-height:1.4;font-weight:500;text-decoration:none;white-space:nowrap}
+    button:hover:not(:disabled),.ide-link:hover{filter:brightness(.94)}
+    button:disabled{cursor:wait;opacity:.65}
+    button:focus-visible,select:focus-visible,textarea:focus-visible,.ide-link:focus-visible{outline:2px solid var(--cfds-focus,#3b9aaf);outline-offset:1px}
+    button.primary{background:var(--cfds-primary,#134c52);color:var(--cfds-on-primary,#fff);border-color:var(--cfds-primary,#134c52)}
+    button.submit-btn{background:var(--cfds-submit-bg,#fff2d6);border-color:var(--cfds-submit-border,#dcb56a);color:var(--cfds-submit-text,#713e12)}
+    button.run-btn{background:var(--cfds-zh-bg,var(--cfds-accent-surface,#eef7f5));border-color:var(--cfds-zh-border,var(--cfds-accent-border,#679b92));color:var(--cfds-zh-text,var(--cfds-accent-text,#224c4c))}
+    select{border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-field-radius,5px);padding:3px 10px;background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a);font-size:12px;max-width:260px}
+    [hidden]{display:none!important}
+    .topbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:7px 12px;border-bottom:1px solid var(--cfds-border,#d2e0df);background:var(--cfds-panel,#f5faf9);flex-shrink:0}
+    .top-left,.top-right{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+    .ide-title{font-size:13px;font-weight:600;color:var(--cfds-text,#20434a);margin-right:4px}
+    .ide-badge{font-size:12px;color:var(--cfds-muted,#496061)}
+    .workspace{flex:1;display:flex;min-height:0;overflow:hidden}
+    .left-pane{width:42%;min-width:260px;max-width:72%;display:flex;flex-direction:column;min-height:0;background:var(--cfds-panel,#fff);border-right:1px solid var(--cfds-border,#d2e0df)}
+    .pane-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 12px;border-bottom:1px solid var(--cfds-border,#d2e0df);background:var(--cfds-code,#f5f7f7);font-size:12px;color:var(--cfds-muted,#496061);flex-shrink:0}
+    .statement-scroll{flex:1;overflow:auto;padding:14px 18px;line-height:1.68;font-size:14px}
+    .statement-scroll .header{text-align:center;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--cfds-border,#e3e3e3)}
+    .statement-scroll .header .title{font-size:17px;font-weight:600;margin-bottom:3px}
+    .statement-scroll .header .time-limit,.statement-scroll .header .memory-limit,.statement-scroll .header .input-file,.statement-scroll .header .output-file{font-size:12px;color:var(--cfds-muted,#496061)}
+    .statement-scroll .property-title{font-weight:600;margin-right:4px}
+    .statement-scroll .section-title{font-weight:600;font-size:14px;margin:12px 0 4px}
+    .statement-scroll p{margin:0 0 8px}
+    .statement-scroll pre{overflow:auto;background:var(--cfds-code,#f5f7f7);border:1px solid var(--cfds-border,#dce5e4);border-radius:var(--cfds-field-radius,4px);padding:6px 9px;font:12.5px/1.5 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;margin:4px 0 8px}
+    .statement-scroll .sample-test .title{font-size:12.5px;font-weight:600;padding:3px 8px;background:var(--cfds-code,#f5f7f7);border:1px solid var(--cfds-border,#dce5e4);border-bottom:0;margin-top:6px}
+    .statement-scroll .sample-test pre{margin-top:0;border-top-left-radius:0;border-top-right-radius:0}
+    .statement-scroll .input-output-copier,.statement-scroll [data-cfds-v1].cfds-toolbar{display:none!important}
+    .statement-scroll img{max-width:100%;height:auto}
+    .statement-scroll math,.statement-scroll mjx-container{color:inherit}
+    .splitter{width:5px;cursor:col-resize;background:transparent;flex-shrink:0;position:relative}
+    .splitter::after{content:"";position:absolute;inset:0 2px;background:transparent;transition:background-color .15s}
+    .splitter:hover::after,.splitter.dragging::after{background:var(--cfds-accent-border,#679b92)}
+    .right-pane{flex:1;min-width:300px;display:flex;flex-direction:column;min-height:0;background:var(--cfds-code,#fafafa)}
+    .editor-wrap{flex:1;display:flex;min-height:140px;position:relative;overflow:hidden;background:var(--cfds-code,#fff)}
+    .gutter{width:46px;flex-shrink:0;overflow:hidden;padding:10px 8px 10px 4px;text-align:right;user-select:none;color:var(--cfds-muted,#7a8b8d);background:var(--cfds-panel,#f5faf9);border-right:1px solid var(--cfds-border,#dce5e4);font:var(--ide-fs,13px)/1.55 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;white-space:pre}
+    .code-area{flex:1;width:100%;height:100%;border:0;outline:none;resize:none;padding:10px 12px;margin:0;overflow:auto;tab-size:4;white-space:pre;background:transparent;color:var(--cfds-text,#1e293b);font:var(--ide-fs,13px)/1.55 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace}
+    .code-area:focus-visible{outline:none}
+    .editor-status{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:3px 12px;font-size:11.5px;color:var(--cfds-muted,#496061);background:var(--cfds-panel,#f5faf9);border-top:1px solid var(--cfds-border,#d2e0df);border-bottom:1px solid var(--cfds-border,#d2e0df);flex-shrink:0}
+    .runner{height:38%;min-height:175px;max-height:58%;display:flex;flex-direction:column;background:var(--cfds-panel,#f5faf9);flex-shrink:0}
+    .tab-bar{display:flex;align-items:center;gap:4px;padding:5px 10px;border-bottom:1px solid var(--cfds-border,#d2e0df);overflow-x:auto;flex-shrink:0}
+    .tab{padding:3px 9px;font-size:12px;font-weight:500;border-color:transparent;background:transparent;color:var(--cfds-muted,#496061)}
+    .tab.active{border-color:var(--cfds-control-border,#bbc9ca);background:var(--cfds-raised,#fff);color:var(--cfds-text,#20434a)}
+    .tab .dot{font-size:11px;margin-left:2px}
+    .dot.pass{color:var(--cfds-success,#1f7a38)}
+    .dot.fail,.dot.ce,.dot.re,.dot.tle,.dot.verify,.dot.error{color:var(--cfds-danger,#b3261e)}
+    .dot.running{color:var(--cfds-warn,#b25000)}
+    .verify-banner{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:6px 10px;border-bottom:1px solid var(--cfds-danger,#d97772);background:var(--cfds-submit-bg,#fff2d6);color:var(--cfds-submit-text,#713e12);font-size:12px}
+    .io-grid{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:minmax(64px,1fr) minmax(68px,1.15fr);gap:8px;padding:8px 10px;overflow:auto}
+    .io-col{display:flex;flex-direction:column;min-height:0;gap:4px}
+    .io-label{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;color:var(--cfds-muted,#496061);font-weight:500}
+    .io-box{flex:1;min-height:54px;width:100%;border:1px solid var(--cfds-control-border,#bbc9ca);border-radius:var(--cfds-field-radius,4px);padding:6px 8px;background:var(--cfds-code,#fff);color:var(--cfds-text,#1e293b);font:12.5px/1.45 "JetBrains Mono","Fira Code","SFMono-Regular",Consolas,"Liberation Mono",Menlo,monospace;resize:none;white-space:pre;overflow:auto}
+    .io-out{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .verdict-chip{font-weight:600}
+    .verdict-chip.pass{color:var(--cfds-success,#1f7a38)}
+    .verdict-chip.fail,.verdict-chip.ce,.verdict-chip.re,.verdict-chip.tle,.verdict-chip.verify,.verdict-chip.error{color:var(--cfds-danger,#b3261e)}
+    @media(max-width:780px){.workspace{flex-direction:column}.left-pane{width:100%!important;max-width:none;height:38%;border-right:0;border-bottom:1px solid var(--cfds-border,#d2e0df)}.splitter{display:none}.io-grid{grid-template-columns:1fr}}
+    @media print{:host{display:none!important}}

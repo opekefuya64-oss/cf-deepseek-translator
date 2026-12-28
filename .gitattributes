@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.zip binary
+*.mp3 binary
+*.wav binary
+*.user.js linguist-generated=true

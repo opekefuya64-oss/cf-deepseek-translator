@@ -1,8 +1,8 @@
-# CF 双语题面 · DeepSeek 1.14.1
+# CF 双语题面 · DeepSeek
 
 [一键安装篡改猴脚本](https://raw.githubusercontent.com/opekefuya64-oss/cf-deepseek-translator/main/cf-deepseek-translator.user.js) · [下载 ZIP 安装包](https://raw.githubusercontent.com/opekefuya64-oss/cf-deepseek-translator/main/CF-DeepSeek.zip)
 
-**本地安装 1.14.1**　请使用与本文同目录的 [用户脚本](cf-deepseek-translator.user.js) 或 [篡改猴导入包](CF-DeepSeek.zip)。上方链接始终指向 GitHub 主分支，可能与本地版本不同。已有用户建议先备份脚本和设置，再在原脚本中覆盖源码并保存，避免重复安装。确认管理面板显示 1.14.1 后刷新页面。
+**本地安装与升级**　请使用与本文同目录的 [用户脚本](cf-deepseek-translator.user.js) 或 [篡改猴导入包](CF-DeepSeek.zip)。上方链接始终指向 GitHub 主分支，可能与本地版本不同。已有用户建议先备份脚本和设置，再在原脚本中覆盖源码并保存，避免重复安装。确认管理面板中的版本与本地脚本头的 `@version` 一致后刷新页面。ZIP 内为新安装准备了空存储，已有用户请优先覆盖原脚本，以免导入时覆盖配置。
 
 在 Chrome 的篡改猴中双语阅读 Codeforces 题面、首页博文和博客评论。导航和常用按钮直接显示中文。比赛入口显示「报名」，创建账号的入口显示「注册」。点击翻译时，脚本会使用你的 DeepSeek API 密钥。
 
@@ -106,3 +106,24 @@
 本脚本独立编写，题面翻译交互和公式保护参考了北极小狐的 [OJBetter / Codeforces Better!](https://github.com/beijixiaohu/OJBetter)。
 
 脚本代码使用 [MIT 许可证](LICENSE)。内置音频的素材来源为爱给网，版权归各自权利人。
+
+## 开发与维护
+
+普通用户直接安装根目录的成品即可。维护者使用 Node.js 24 和 npm。在项目根目录执行 `npm ci`。本机没有可用的 Chrome 或 Playwright Chromium 时，运行 `npx playwright install chromium`。
+
+| 命令 | 用途 |
+|---|---|
+| `npm ci` | 从锁文件安装开发依赖 |
+| `npm run dev` | 首次构建并监听源码，Ctrl+C 停止 |
+| `npm run build` | 将 TypeScript、CSS 和原音频打包成单个用户脚本 |
+| `npm run typecheck` / `npm run lint` | 严格类型检查和 ESLint |
+| `npm test` | Vitest 单元与集成测试 |
+| `npm run test:e2e` | 用本地页面和模拟 GM 验证上一次构建的脚本 |
+| `npm run test:visual` | 对照旧版截图并采样性能，先按[测试指南](docs/TESTING.md)生成基线 |
+| `npm run package` | 重新构建并生成篡改猴导入 ZIP |
+| `npm run verify` | 检查脚本、元数据、权限、资源、ZIP 及空存储 |
+| `npm run check` | 类型、静态检查、Vitest、打包、验包和浏览器功能测试 |
+
+从 `src/` 修改功能。版本来自 `package.json`。构建会同步更新根目录和 `dist/`，请保留根目录两个安装文件及其文件名。脚本运行时无需安装 npm 包，也无需加载 CDN。
+
+[旧版审计](docs/ARCHITECTURE_BEFORE.md) · [模块与数据流](docs/ARCHITECTURE.md) · [开发指南](docs/DEVELOPMENT.md) · [主题开发](docs/THEME_DEVELOPMENT.md) · [测试指南](docs/TESTING.md) · [本次验证与性能](docs/VALIDATION.md) · [更新记录](CHANGELOG.md)

@@ -1,0 +1,14 @@
+    .cfds-night-bar { display:flex; justify-content:flex-end; margin:.4rem 0; }
+    .cfds-night-toggle[data-cfds-v1] {
+      min-height:26px; margin-inline-end:.55em; padding:2px 8px; vertical-align:middle;
+      border:1px solid var(--cfds-control-border,#9aafad); border-radius:var(--cfds-btn-radius,5px);
+      background:var(--cfds-panel,#f5faf9); color:var(--cfds-text,#244746);
+      font:500 12px/1.4 var(--cfds-font,Arial,"Helvetica Neue","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif); white-space:nowrap; cursor:pointer;
+    }
+    .cfds-night-toggle[data-cfds-v1][aria-pressed="true"] {
+      background:var(--cfds-accent-surface); color:var(--cfds-accent-text);
+      border-color:var(--cfds-accent-border);
+    }
+    .cfds-night-toggle[data-cfds-v1]:hover { border-color:var(--cfds-accent-text,#327267); }
+    .cfds-night-toggle[data-cfds-v1]:focus-visible { outline:2px solid var(--cfds-focus,#3b9aaf); outline-offset:2px; }
+    @media print { .cfds-night-toggle[data-cfds-v1] { display:none!important; } }

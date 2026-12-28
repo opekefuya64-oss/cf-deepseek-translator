@@ -1,0 +1,26 @@
+// ==UserScript==
+// @name         CF 双语题面 · DeepSeek
+// @namespace    local.cf.bilingual.deepseek
+// @version      {{VERSION}}
+// @description  Codeforces 中文导航和夜间模式。用自己的 DeepSeek 密钥翻译题面、博文和评论，整篇显示中文。
+// @license      MIT
+// @match        https://codeforces.com/*
+// @match        https://*.codeforces.com/*
+// @match        https://codeforc.es/*
+// @match        https://*.codeforc.es/*
+// @noframes
+// @run-at       document-start
+// @sandbox      DOM
+// @grant        GM_getValue
+// @grant        GM_setValue
+// @grant        GM_deleteValue
+// @grant        GM_registerMenuCommand
+// @grant        GM.setClipboard
+// @grant        GM_xmlhttpRequest
+// @connect      api.deepseek.com
+// @connect      www.luogu.com.cn
+// @updateURL    none
+// @downloadURL  none
+// ==/UserScript==
+
+// Independently written. Concept reference: https://github.com/beijixiaohu/OJBetter

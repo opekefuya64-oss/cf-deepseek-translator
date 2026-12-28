@@ -1,0 +1,35 @@
+{
+  "name": "cf-deepseek-translator",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "node scripts/build.mjs --watch",
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src scripts tests",
+    "test": "vitest run",
+    "test:e2e": "node tests/e2e/run.mjs",
+    "test:visual": "node tests/e2e/compare.mjs",
+    "package": "npm run build && node scripts/package.mjs",
+    "verify": "node scripts/verify.mjs",
+    "check": "npm run typecheck && npm run lint && npm test && npm run package && npm run verify && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "esbuild": "^0.28.1",
+    "eslint": "^10.17.0",
+    "fflate": "^0.8.2",
+    "jsdom": "^27.4.0",
+    "playwright": "1.66.1",
+    "pngjs": "^7.0.0",
+    "prettier": "^3.6.2",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.50.0",
+    "vitest": "^4.0.18"
+  }
+}

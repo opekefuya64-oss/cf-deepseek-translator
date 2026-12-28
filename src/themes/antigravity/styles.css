@@ -1,0 +1,14 @@
+    html[data-cfds-theme="antigravity"] {
+      --cfds-font:"Google Sans Text","Google Sans","Google Sans Flex",Roboto,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",system-ui,sans-serif;
+      --cfds-btn-radius:999px; --cfds-card-radius:16px; --cfds-field-radius:12px; --cfds-dialog-radius:28px;
+      --cfds-toolbar-edge:1px solid var(--cfds-border); --cfds-toolbar-gap:8px 14px;
+      --cfds-dialog-shadow:0 1px 2px rgba(60,64,67,.12),0 12px 40px rgba(60,64,67,.16);
+      --cfds-brand-color:var(--cfds-text);
+      --cfds-panel:#ffffff; --cfds-raised:#ffffff; --cfds-code:#f8f9fa; --cfds-border:#e3e3e3; --cfds-control-border:#c4c7c5;
+      --cfds-text:#1f1f1f; --cfds-muted:#5f6368; --cfds-link:#0b57d0;
+      --cfds-primary:#1f1f1f; --cfds-on-primary:#ffffff;
+      --cfds-accent-text:#444746; --cfds-accent-surface:#f1f3f4; --cfds-accent-border:#c4c7c5;
+      --cfds-focus:#0b57d0; --cfds-backdrop:rgba(31,31,31,.4); --cfds-danger:#b3261e;
+      --cfds-submit-bg:#fef7e0; --cfds-submit-hover:#feefc3; --cfds-submit-border:#f6d38a; --cfds-submit-text:#7a4100;
+      --cfds-zh-bg:#e6f4ea; --cfds-zh-border:#a8dab5; --cfds-zh-text:#137333;
+    }
