@@ -1,0 +1,307 @@
+:host {
+  container-type: inline-size;
+  margin: 12px 0;
+  max-width: 100%;
+}
+.toolbar {
+  position: relative;
+  padding: 10px 12px;
+  gap: 6px;
+  margin: 0;
+  border: var(--edge);
+  border-radius: 18px;
+  background: var(--cfds-panel);
+  box-shadow: 0 2px 4px #17263b05;
+  transition: box-shadow var(--ag-change);
+}
+:host([data-pinned]) .toolbar {
+  box-shadow: var(--ag-shadow);
+}
+.actions {
+  display: contents;
+}
+.toolbar .primary {
+  order: -5;
+  position: relative;
+  overflow: hidden;
+  min-height: 36px;
+}
+.toolbar [data-cancel] {
+  order: -4;
+}
+.toolbar .status,
+.toolbar .brand {
+  order: -3;
+  flex: 1 1 auto;
+  font: 500 var(--ag-small)/1.5 var(--cfds-font);
+  color: var(--cfds-muted);
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+}
+.toolbar .brand:has(+ .status:not(:empty)),
+.status:empty {
+  display: none;
+}
+.toolbar .status:not(:empty) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.toolbar .status.error {
+  order: 5;
+  flex-basis: 100%;
+  color: var(--cfds-danger);
+  --glyph: '';
+  --icon: var(--ag-error);
+  padding: 4px 6px;
+}
+.toolbar[data-phase='cancelled'] .status {
+  color: var(--cfds-muted);
+  --icon: var(--ag-cancel);
+}
+.toolbar[data-phase='success'] .status {
+  --glyph: '';
+  --icon: var(--ag-check);
+  animation: ag-pop 0.22s var(--ease);
+}
+.toolbar[data-phase='success'] .status::before {
+  color: var(--cfds-success);
+}
+.toolbar:has(.primary[aria-pressed]) .primary {
+  --icon: var(--ag-down);
+}
+.toolbar:has(.primary[aria-pressed='true']) .primary {
+  --icon: var(--ag-up);
+}
+.toolbar button.primary[aria-pressed]::before,
+.toolbar:is([data-phase='error'], [data-phase='cancelled']) .primary::before {
+  background: currentColor;
+}
+.toolbar:is([data-phase='error'], [data-phase='cancelled']) .primary {
+  --icon: var(--ag-retry);
+}
+.toolbar :is([data-copy], .luogu-link, .luogu-btn) {
+  order: -1;
+  color: var(--cfds-muted);
+}
+.toolbar [data-copy] {
+  order: -2;
+}
+.toolbar .luogu-link.has-zh {
+  color: var(--cfds-success);
+  background: transparent;
+}
+.toolbar .luogu-btn.missing {
+  border: 0;
+}
+.toolbar .luogu-btn.retry {
+  color: var(--cfds-danger);
+}
+.toolbar .ide-btn {
+  margin-left: 12px;
+  position: relative;
+  background: var(--cfds-raised);
+}
+.ide-btn::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 6px;
+  bottom: 6px;
+  border-left: var(--edge);
+}
+.toolbar .submit-link {
+  order: 1;
+}
+.toolbar .config-btn {
+  order: 2;
+  position: relative;
+  font-size: 0;
+  gap: 0;
+  color: var(--cfds-muted);
+}
+.toolbar .config-btn::before {
+  width: 19px;
+  height: 19px;
+  transition: transform var(--ag-spring);
+}
+.config-btn:hover::before {
+  transform: rotate(30deg);
+}
+.config-btn::after {
+  content: '设置';
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  pointer-events: none;
+  background: var(--cfds-primary);
+  color: var(--cfds-on-primary);
+  border-radius: 6px;
+  padding: 5px 9px;
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 0.14s 0.22s;
+}
+.config-btn:is(:focus-visible, :hover)::after {
+  opacity: 1;
+}
+.toolbar[data-phase='busy'] .primary {
+  opacity: 1;
+}
+.toolbar[data-phase='busy'] .primary::before {
+  animation: ag-spin 2s ease-in-out infinite;
+}
+.toolbar[data-phase='busy'] .primary::after,
+.toolbar::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  inset: 0 auto 0 0;
+  width: 34%;
+  background: var(--ag-spectrum);
+  opacity: 0;
+  transition: opacity 0.32s;
+}
+.toolbar[data-phase='busy'] .primary::after {
+  opacity: 0.32;
+  filter: blur(8px);
+  animation: ag-shimmer 3s linear infinite;
+}
+.toolbar::after {
+  inset: auto auto -1px 4%;
+  height: 2px;
+  width: 30%;
+  border-radius: 2px;
+  box-shadow: 0 1px 6px #4285f454;
+}
+.toolbar[data-phase='busy']::after {
+  opacity: 0.9;
+  animation: ag-track 3.5s ease-in-out alternate infinite;
+}
+@keyframes ag-track {
+  to {
+    transform: translateX(205%);
+  }
+}
+:host([data-cfds-ag='comment']) .toolbar {
+  padding: 4px;
+  background: var(--cfds-raised);
+  border: none;
+}
+@container (max-width:830px) {
+  .toolbar {
+    gap: 4px;
+    padding: 8px;
+  }
+  .toolbar .actions :is(button, a) {
+    padding-inline: 8px;
+  }
+  .toolbar .brand {
+    display: none;
+  }
+  .toolbar .status:empty {
+    display: block;
+    padding: 0;
+  }
+  .toolbar .status:not(.error) {
+    flex: 1 1 40px;
+    min-width: 0;
+    padding: 0 4px;
+  }
+  .toolbar .primary[aria-pressed] ~ [data-copy]:where(:not([data-copied]))::before {
+    display: none;
+  }
+}
+@container (max-width:685px) {
+  .toolbar .actions [data-copy] {
+    font-size: 0;
+    gap: 0;
+  }
+  .toolbar .actions [data-copy]::before {
+    display: block;
+  }
+  .toolbar .actions [data-copy][data-copied] {
+    color: var(--cfds-success);
+  }
+  .toolbar .actions [data-copy='复制译文'] {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .toolbar .actions [data-copy='复制译文']:where(:not([data-copied]))::before {
+    display: none;
+  }
+  .toolbar .actions .primary ~ [data-copy='复制题目']::before {
+    display: block;
+  }
+  .toolbar .actions .ide-btn {
+    margin-left: 0;
+  }
+  .ide-btn::after {
+    display: none;
+  }
+}
+@container (max-width:565px) {
+  .toolbar .actions [data-copy],
+  .toolbar .actions :is(.luogu-btn, .luogu-link) {
+    order: 5;
+    font-size: 12px;
+    gap: 5px;
+  }
+  .toolbar .actions .primary[aria-pressed] ~ [data-copy]::before {
+    display: block;
+  }
+  .toolbar::before {
+    content: '';
+    order: 4;
+    flex-basis: 100%;
+    border-top: var(--edge);
+  }
+  .toolbar .status:not(:empty) {
+    order: 6;
+    flex: 1 1 125px;
+    white-space: nowrap;
+  }
+  .toolbar .status.error:not(:empty) {
+    white-space: normal;
+    flex-basis: 100%;
+  }
+  .toolbar .ide-btn {
+    margin-inline-start: auto !important;
+  }
+  .toolbar .actions :is(button, a) {
+    padding-inline: 7px;
+  }
+  .toolbar .actions [data-cancel] {
+    order: 3;
+  }
+}
+@container (max-width:450px) {
+  .toolbar:is([data-phase='success'], [data-phase='ready']) .status:not(:empty) {
+    font-size: 0;
+    gap: 0;
+    flex: 0 0 auto;
+    order: -3;
+    padding: 0;
+  }
+  .toolbar[data-phase='busy'] .status:not(:empty) {
+    font-size: 12px;
+  }
+  .toolbar .actions :is(.luogu-btn, .luogu-link) {
+    order: 6;
+    margin-left: auto;
+  }
+  .toolbar .status.error {
+    order: 7;
+  }
+}
+@container (max-width:355px) {
+  .toolbar .actions .ide-btn::before,
+  .toolbar .actions .submit-link::before {
+    display: none;
+  }
+}
+@media print {
+  :host {
+    display: none;
+  }
+}

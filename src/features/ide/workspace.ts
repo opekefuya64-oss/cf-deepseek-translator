@@ -31,6 +31,7 @@ export function createWorkspace(
   fsUp.title = '增大字号';
   topLeft.append(titleEl, toggleStmtBtn);
 
+  toggleStmtBtn.dataset.switch = '';
   const topRight = make('div', null, 'top-right');
   const runAllBtn = button('运行样例', 'run-btn');
   const runCurBtn = button('运行当前', 'run-current');
@@ -38,6 +39,8 @@ export function createWorkspace(
   stopBtn.hidden = true;
   const submitBtn = button('提交', 'submit-btn');
   const exitBtn = button('退出');
+  exitBtn.dataset.exit = '';
+  stopBtn.dataset.cancel = '';
   topRight.append(langSel, tplBtn, fsDown, fsUp, runCurBtn, runAllBtn, stopBtn, submitBtn, exitBtn);
   topbar.append(topLeft, topRight);
 
@@ -86,6 +89,7 @@ export function createWorkspace(
   const inLabel = make('div', null, 'io-label');
   inLabel.append(make('span', '输入 (stdin)'));
   const stdinBox = make('textarea', null, 'io-box');
+  stdinBox.setAttribute('aria-label', '输入 (stdin)');
   stdinBox.spellcheck = false;
   inCol.append(inLabel, stdinBox);
 
@@ -93,6 +97,7 @@ export function createWorkspace(
   const expLabel = make('div', null, 'io-label');
   expLabel.append(make('span', '期望输出'));
   const expBox = make('textarea', null, 'io-box');
+  expBox.setAttribute('aria-label', '期望输出');
   expBox.spellcheck = false;
   expCol.append(expLabel, expBox);
 
@@ -101,6 +106,7 @@ export function createWorkspace(
   const outLabel = make('div', null, 'io-label');
   const outTitle = make('span', '运行输出');
   const verdictChip = make('span', '', 'verdict-chip');
+  verdictChip.setAttribute('role', 'status');
   outLabel.append(outTitle, verdictChip);
   const outBox = make('pre', '', 'io-box io-out');
   outCol.append(outLabel, outBox);

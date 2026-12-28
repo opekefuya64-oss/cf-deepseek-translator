@@ -30,7 +30,10 @@ async function shot(page, name) {
           .map((a) => a.finished),
       );
   });
-  await page.waitForTimeout(name.includes('settings') ? 800 : 420);
+  // The closed editor's caret and the finite canvas intro aren't CSS animations.
+  await page.evaluate(() => find('.code-area')?.blur());
+  const wave = await page.evaluate(() => !!find('.ag-brand canvas'));
+  await page.waitForTimeout(wave ? 1850 : name.includes('settings') ? 800 : 420);
   const buf = await page.screenshot({ animations: 'disabled', caret: 'hide' });
   writeFileSync(out + '/' + name + '.png', buf);
   if (!ref) {
@@ -67,7 +70,7 @@ try {
     return c.toDataURL('image/jpeg');
   });
   await tmp.close();
-  for (const theme of ['classic', 'antigravity', 'liquid'])
+  for (const theme of ['classic', 'antigravity', 'liquid', 'legacy'])
     for (const night of [false, true])
       for (const path of [undefined, '/problemset']) {
         const name = [theme, night ? 'night' : 'day', path ? 'archive' : 'problem'].join('-');
@@ -76,10 +79,11 @@ try {
           values: { 'cfds.uiTheme': theme, 'cfds.nightMode': night },
         });
         await shot(page, name);
-        if (!path && theme === 'liquid') {
+        if (!path && (theme === 'liquid' || theme === 'antigravity')) {
           await click('.config-btn');
           await shot(page, name + '-settings');
           await click('.buttons button:nth-child(2)');
+          await page.waitForFunction(() => !find('dialog'));
           await click('.ide-btn');
           await shot(page, name + '-ide');
         }

@@ -57,4 +57,5 @@
     .verdict-chip.pass{color:var(--cfds-success,#1f7a38)}
     .verdict-chip.fail,.verdict-chip.ce,.verdict-chip.re,.verdict-chip.tle,.verdict-chip.verify,.verdict-chip.error{color:var(--cfds-danger,#b3261e)}
     @media(max-width:780px){.workspace{flex-direction:column}.left-pane{width:100%!important;max-width:none;height:38%;border-right:0;border-bottom:1px solid var(--cfds-border,#d2e0df)}.splitter{display:none}.io-grid{grid-template-columns:1fr}}
+    :host(:not([data-cfds-ag])) :is(.translation-feedback,.cancel-translation){display:none!important}
     @media print{:host{display:none!important}}

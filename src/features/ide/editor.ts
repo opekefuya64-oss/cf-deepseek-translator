@@ -35,7 +35,7 @@ export function bindEditor(
   codeArea.addEventListener('keyup', updateCursor);
   const PAIRS: Record<string, string> = { '(': ')', '[': ']', '{': '}', '"': '"', "'": "'" };
   codeArea.addEventListener('keydown', (e) => {
-    if (shortcut(e, commands)) return;
+    if (e.isComposing || shortcut(e, commands)) return;
     const start = codeArea.selectionStart,
       end = codeArea.selectionEnd,
       val = codeArea.value;

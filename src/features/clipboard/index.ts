@@ -101,10 +101,12 @@ export function clipboardText(target: Element): string {
 
 export function copyButton(label: string, getText: () => string) {
   const copy = button(label);
+  copy.dataset.copy = label;
   copy.setAttribute('aria-live', 'polite');
   let reset: number | undefined;
   copy.addEventListener('click', async () => {
     clearTimeout(reset);
+    delete copy.dataset.copied;
     copy.disabled = true;
     try {
       const text = getText();
@@ -112,6 +114,7 @@ export function copyButton(label: string, getText: () => string) {
         if (typeof GM !== 'undefined' && typeof GM.setClipboard === 'function')
           await GM.setClipboard(text, 'text');
         else await navigator.clipboard.writeText(text);
+        copy.dataset.copied = '';
         copy.textContent = '已复制';
       } else {
         copy.textContent = '没有可复制的内容';
@@ -121,6 +124,7 @@ export function copyButton(label: string, getText: () => string) {
     } finally {
       copy.disabled = false;
       reset = setTimeout(() => {
+        delete copy.dataset.copied;
         copy.textContent = label;
       }, 2200);
     }

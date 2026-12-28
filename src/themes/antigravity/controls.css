@@ -1,0 +1,219 @@
+/* Only injected in an active Antigravity shadow root. */
+:host {
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --edge: 1px solid var(--cfds-border);
+}
+:is(.toolbar, .topbar, .pane-head, .runner, dialog) :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--cfds-btn-radius);
+  font: 520 var(--ag-ui)/1.4 var(--cfds-font);
+  background: transparent;
+  color: var(--cfds-text);
+  white-space: nowrap;
+  text-decoration: none;
+  transition:
+    background-color var(--ag-hover-time),
+    color var(--ag-hover-time),
+    transform var(--ag-spring);
+}
+:is(.toolbar, .topbar, .pane-head, .runner, dialog) :is(button:enabled, a):hover {
+  filter: none;
+  background-color: var(--ag-hover);
+}
+:is(button:enabled, a):active {
+  transform: scale(0.956);
+  transition-duration: 95ms !important;
+}
+:is(.toolbar, .topbar, .pane-head, .runner, dialog)
+  :is(button, a, .verdict-chip, .status):where(:not([hidden]))::before,
+.ag-file strong::before,
+.ide-title::before,
+.top-left > span:last-child::before,
+.ag-brand strong::before {
+  content: var(--glyph, none);
+  flex: none;
+  width: 17px;
+  height: 17px;
+  display: inline-block;
+  mask: var(--icon) center/contain no-repeat;
+  background: currentColor;
+}
+:is(
+  .primary,
+  .config-btn,
+  .submit-link,
+  .submit-btn,
+  .ide-btn,
+  .luogu-link,
+  .run-current,
+  .run-btn,
+  [data-copy],
+  [data-cancel],
+  [data-exit],
+  [data-switch],
+  .translate-now,
+  .ag-close,
+  .ag-sections button,
+  .ag-file strong,
+  .ide-title,
+  .ag-brand strong,
+  .top-left > span:last-child
+) {
+  --glyph: '';
+}
+:is(.toolbar, dialog, .topbar) :is(button.primary, button.run-btn) {
+  background: var(--cfds-primary);
+  color: var(--cfds-on-primary);
+  border-radius: 99px;
+  padding-inline: 16px;
+}
+:is(.toolbar, dialog, .topbar) :is(button.primary, button.run-btn):enabled:hover {
+  background: color-mix(in srgb, var(--cfds-primary) 86%, var(--cfds-panel));
+}
+:is(.toolbar, .topbar) :is(.submit-link, .submit-btn) {
+  --icon: var(--ag-send);
+  background: var(--cfds-submit-bg);
+  color: var(--cfds-submit-text);
+  font-weight: 600;
+  padding-inline: 14px;
+}
+:is(.toolbar, .topbar) :is(.submit-link, .submit-btn):hover {
+  background: var(--cfds-submit-hover);
+}
+.primary,
+.translate-now,
+.ag-brand strong {
+  --icon: var(--ag-star);
+}
+:is(.toolbar button.primary, .translate-now, .ag-brand strong)::before {
+  background: conic-gradient(
+    from -40deg,
+    var(--ag-blue),
+    #82bdff,
+    var(--ag-green),
+    var(--ag-yellow),
+    var(--ag-red),
+    var(--ag-blue)
+  );
+  transition: transform var(--ag-spring);
+}
+:is(.toolbar .primary, .translate-now):hover::before {
+  transform: rotate(16deg) scale(1.13);
+}
+:is(.toolbar .primary, .translate-now):active::before {
+  transform: rotate(42deg) scale(0.86);
+}
+[data-copy] {
+  --icon: var(--ag-copy);
+}
+[data-copy][data-copied] {
+  --icon: var(--ag-check);
+  color: var(--cfds-success) !important;
+}
+[data-cancel] {
+  --icon: var(--ag-cancel);
+}
+.config-btn {
+  --icon: var(--ag-settings);
+}
+.ide-btn,
+.ag-file strong {
+  --icon: var(--ag-code);
+}
+.luogu-link {
+  --icon: var(--ag-link);
+}
+.run-current,
+.run-btn {
+  --icon: var(--ag-run);
+}
+[data-exit] {
+  --icon: var(--ag-back);
+}
+[data-switch] {
+  --icon: var(--ag-read);
+}
+.ag-close {
+  --icon: var(--ag-close);
+}
+dialog .primary,
+.top-left > span:last-child {
+  --icon: var(--ag-save);
+}
+:host([data-paused]) dialog::backdrop,
+:host([data-paused]) *,
+:host([data-paused]) *::before,
+:host([data-paused]) *::after {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  :host *,
+  :host *::before,
+  :host *::after,
+  :host dialog::backdrop {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+@media (forced-colors: active) {
+  button,
+  a {
+    outline: 1px solid ButtonText;
+  }
+  ::before {
+    forced-color-adjust: none;
+  }
+}
+.toolbar button.config-btn,
+dialog button.ag-close {
+  width: 36px;
+  font-size: 0;
+  gap: 0;
+  padding-inline: 0;
+}
+.topbar button.submit-btn,
+.toolbar a.submit-link {
+  border-radius: 10px;
+}
+@keyframes ag-spin {
+  50% {
+    transform: rotate(95deg) scale(0.75);
+  }
+  to {
+    transform: rotate(180deg);
+  }
+}
+@keyframes ag-pop {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+@keyframes ag-shimmer {
+  from {
+    transform: translateX(-115%);
+  }
+  to {
+    transform: translateX(315%);
+  }
+}
+.ag-sections button::after,
+.tab::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  transform: scaleX(0);
+  transition: transform var(--ag-change) var(--ease);
+  background: var(--cfds-focus);
+}

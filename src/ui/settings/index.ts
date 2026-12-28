@@ -43,6 +43,7 @@ export function createSettings(theme: ThemeManager) {
     select.value = model();
     if (select.selectedIndex < 0) select.selectedIndex = 0;
     const themeOptions = make('fieldset', null, 'style-options');
+    themeOptions.classList.add('theme-options');
     themeOptions.append(make('legend', '界面风格'));
     const currentTheme = theme.saved();
     for (const [id, caption] of theme.choices) {
@@ -126,7 +127,10 @@ export function createSettings(theme: ThemeManager) {
     root.append(dlg);
     dlg.append(form);
     document.body.append(host);
+    let exitTimer: number | undefined;
     function close() {
+      if (currentHost !== host) return;
+      clearTimeout(exitTimer);
       input.value = '';
       appearance.dispose();
       theme.restore();
@@ -138,11 +142,12 @@ export function createSettings(theme: ThemeManager) {
       closeSettings = null;
     }
     async function storeThen(translate: boolean) {
-      if (save.disabled) return;
+      if (save.disabled || form.inert || !dlg.open) return;
       const enteredKey = input.value.trim();
       const value = enteredKey || savedKey();
       if ((translate || enteredKey) && !/^sk-\S{5,}$/.test(value)) {
         err.textContent = '请输入以 sk- 开头的 DeepSeek API 密钥。';
+        input.dispatchEvent(new Event('reveal'));
         input.focus();
         return;
       }
@@ -150,7 +155,10 @@ export function createSettings(theme: ThemeManager) {
       try {
         if (sound.hasChanges()) {
           const sounds = await sound.readChanges();
-          if (!sounds || !host.isConnected) return;
+          if (!sounds || !host.isConnected || !dlg.open || form.inert) {
+            if (!sounds) sound.section.dispatchEvent(new Event('reveal'));
+            return;
+          }
           storage.set(SOUND_KEY, sounds);
         }
         try {
@@ -179,10 +187,24 @@ export function createSettings(theme: ThemeManager) {
       storeThen(!!onTranslate);
     });
     justSave.addEventListener('click', () => storeThen(false));
-    later.addEventListener('click', close);
+    // Give a mounted theme a chance to animate dismissal. Disposal stays synchronous.
+    function dismiss() {
+      if (dlg.hasAttribute('data-closing')) return;
+      dlg.setAttribute('data-closing', '');
+      const exit = dlg
+        .getAnimations?.()
+        .find((a) => 'animationName' in a && a.animationName === 'cfds-dialog-exit');
+      if (!exit) return close();
+      form.inert = true;
+      // A paused background animation must never strand an inert modal.
+      exitTimer = setTimeout(close, 300);
+      exit.finished.then(close, close);
+    }
+    dlg.addEventListener('close', close, { once: true });
+    later.addEventListener('click', dismiss);
     dlg.addEventListener('cancel', (e) => {
       e.preventDefault();
-      close();
+      dismiss();
     });
     currentHost = host;
     closeSettings = close;

@@ -78,6 +78,7 @@ export function createReading(
       configure = button('设置', 'config-btn'),
       stop = button('取消');
     stop.hidden = true;
+    stop.dataset.cancel = '';
     const actions = make('div', null, 'actions');
     actions.append(translate, stop);
     const state: { busy: boolean; panel: HTMLElement | null; source: Row[] } = {
@@ -103,7 +104,10 @@ export function createReading(
         const ideBtn = button('IDE', 'ide-btn');
         ideBtn.title = '进入分屏 IDE 模式（编写代码、试运行样例并提交）';
         ideBtn.addEventListener('click', () =>
-          openIdeMode(problem, target, () => (target.contains(state.panel) ? state.panel : null), start),
+          openIdeMode(problem, target, () => (target.contains(state.panel) ? state.panel : null), start, {
+            status,
+            stop,
+          }),
         );
         actions.append(ideBtn);
         const luogu = luoguProblemControl(problem);
@@ -117,6 +121,7 @@ export function createReading(
       actions.append(copyProblem);
     }
     const copyChinese = copyButton('复制译文', () => (visiblePanel() ? clipboardText(state.panel!) : ''));
+    copyChinese.title = '复制译文';
     copyChinese.hidden = true;
     actions.append(copyChinese, configure);
     bar.append(make('span', '双语' + name, 'brand'), status, actions);
@@ -125,6 +130,7 @@ export function createReading(
     else target.before(host);
     theme.mount(bar, kind);
     function display(on: boolean) {
+      if (!state.busy) bar.dataset.phase = 'ready';
       state.panel!.hidden = !on;
       copyChinese.hidden = !on;
       translate.textContent = on ? '隐藏译文' : '显示译文';
@@ -150,6 +156,8 @@ export function createReading(
         return;
       }
       state.busy = true;
+      bar.dataset.phase = 'busy';
+      translate.removeAttribute('aria-pressed');
       const controller = new AbortController();
       const cancel = () => controller.abort();
       scope.signal.addEventListener('abort', cancel, { once: true });
@@ -176,11 +184,13 @@ export function createReading(
         else target.prepend(state.panel);
         state.source = rows;
         display(true);
+        bar.dataset.phase = 'success';
         status.textContent = fetched ? '已译 · ' + selected : '已缓存';
       } catch (e) {
         state.panel?.remove();
         state.panel = null;
         copyChinese.hidden = true;
+        bar.dataset.phase = controller.signal.aborted ? 'cancelled' : 'error';
         status.className = 'status error';
         status.textContent = e instanceof Error ? e.message : '翻译失败，请重试。';
         translate.textContent = '重试';

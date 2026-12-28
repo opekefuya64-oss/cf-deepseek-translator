@@ -23,6 +23,7 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
     statement: Element,
     getTranslationPanel: () => HTMLElement | null,
     startTranslate: (signal?: AbortSignal) => Promise<void>,
+    translation: { status: HTMLElement; stop: HTMLButtonElement },
   ) {
     const scope = new Scope();
     if (closeIde) closeIde();
@@ -74,6 +75,7 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
       verdictChip,
     } = createWorkspace(problem, root, draft, showTranslated);
 
+    topbar.dataset.problem = statement.querySelector('.header .title')?.textContent.trim() || '';
     const renderStatement = () => {
       stmtScroll.replaceChildren();
       const panel = getTranslationPanel();
@@ -98,6 +100,31 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
     };
     renderStatement();
 
+    // Keep the reader as the only owner of the request, including when it started before the IDE opened.
+    const feedback = make('div', null, 'translation-feedback');
+    feedback.setAttribute('role', 'status');
+    const cancelTranslation = button('取消', 'cancel-translation');
+    cancelTranslation.dataset.cancel = '';
+    cancelTranslation.addEventListener('click', () => translation.stop.click(), { signal: scope.signal });
+    transNowBtn.after(cancelTranslation);
+    stmtScroll.before(feedback);
+    const syncTranslation = () => {
+      const busy = !translation.stop.hidden;
+      cancelTranslation.hidden = !busy;
+      transNowBtn.disabled = busy;
+      transNowBtn.textContent = busy ? '翻译中…' : '翻译';
+      const failed = translation.status.classList.contains('error');
+      feedback.hidden = !failed || busy;
+      feedback.textContent = failed ? translation.status.textContent : '';
+      if (getTranslationPanel() && !transNowBtn.hidden && !busy) {
+        showTranslated = true;
+        renderStatement();
+      }
+    };
+    const watcher = new MutationObserver(syncTranslation);
+    scope.observe(watcher, translation.status, { childList: true });
+    watcher.observe(translation.stop, { attributes: true, attributeFilter: ['hidden'] });
+    syncTranslation();
     let saveTimer: number | undefined;
     const saveDraftNow = () => {
       clearTimeout(saveTimer);
@@ -206,20 +233,7 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
       showTranslated = !showTranslated;
       renderStatement();
     });
-    transNowBtn.addEventListener('click', async () => {
-      transNowBtn.disabled = true;
-      transNowBtn.textContent = '翻译中…';
-      try {
-        await startTranslate(scope.signal);
-        if (getTranslationPanel()) showTranslated = true;
-      } finally {
-        if (!scope.signal.aborted) {
-          transNowBtn.disabled = false;
-          transNowBtn.textContent = '翻译';
-          renderStatement();
-        }
-      }
-    });
+    transNowBtn.addEventListener('click', () => startTranslate(scope.signal));
 
     const stageCustomTransfer = () => {
       saveDraftNow();
@@ -310,7 +324,8 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
     const prevOverflow = document.documentElement.style.overflow;
     document.documentElement.style.overflow = 'hidden';
     const onGlobalKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSettingsOpen() && !e.defaultPrevented && !running) close();
+      if (!e.isComposing && e.key === 'Escape' && !isSettingsOpen() && !e.defaultPrevented && !running)
+        close();
     };
     window.addEventListener('keydown', onGlobalKey);
     function close() {

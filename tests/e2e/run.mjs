@@ -1,3 +1,4 @@
+import { antigravity } from './antigravity.mjs';
 import { navigation } from './navigation.mjs';
 import { lifecycle } from './lifecycle.mjs';
 import { open, launch, problem } from './harness.mjs';
@@ -96,6 +97,7 @@ try {
   console.log('PASS problem, math, clipboard, themes, settings, IDE, runner, prefill');
   await lifecycle(browser);
   await navigation(browser);
+  await antigravity(browser);
 } finally {
   await browser.close();
 }

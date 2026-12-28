@@ -2,7 +2,7 @@
 
 ## 最小主题
 
-为新主题选择稳定且唯一的 id，保留 classic、antigravity、liquid 及旧值 apple 的含义。以下是开发示例，发行版仍只有三种主题。
+为新主题选择稳定且唯一的 id，保留 classic、antigravity、liquid、legacy 及旧值 apple 的含义。四种主题的版本对应关系见 [Antigravity 说明](ANTIGRAVITY.md)。以下是开发示例。
 
 在 `src/themes/example/index.ts` 声明主题。
 
@@ -42,7 +42,7 @@ html[data-cfds-theme="example"][data-cfds-night] {
 
 ## 样式与挂载范围
 
-- ThemeManager.early 在 document-start 读配置，在 html 上切换 data-cfds-theme 与 data-cfds-night。经典风格移除主题属性，依靠原公共规则和变量回退值。注册主题的 styles、公共夜间 CSS、各主题 nightStyles 依次注入。即使未选中，静态样式也可能已存在，务必用主题属性限定选择器。
+- ThemeManager.early 在 document-start 读配置，在 html 上切换 data-cfds-theme 与 data-cfds-night。经典风格移除 data-cfds-theme，另用 data-cfds-classic 显式启用 2.0.0 的 Antigravity 变量。旧版经典通过 legacy 使用公共规则和变量回退值。注册主题的 styles、公共夜间 CSS、各主题 nightStyles 依次注入。即使未选中，静态样式也可能已存在，务必用主题属性限定选择器。
 - `ui/styles/controls.css` 与 `ui/settings/styles.css` 由 shell 注入 closed ShadowRoot。IDE 注入 translation/styles.css 和 ide/styles.css。主题可以复用继承变量，如 --cfds-font、--cfds-text、--cfds-control-border、--cfds-panel、--cfds-toolbar-gap、--cfds-btn-radius、--cfds-dialog-shadow。组件内部选择器只放入对应根。
 - 业务组件插入 DOM 后调用 `mount(element, kind)`，撤销时传实际宿主 `unmount(host)`。管理器以宿主登记表面，主题实现接收 `mount(host, element, kind)`。kind 可为 problem、blog、comment、settings、ide、nav。闭合根通过 element.getRootNode() 获取，不能从页面查询 host.shadowRoot。挂载的样式表、监听与观察器必须能按 host 单独释放。
 - 原生导航没有 ShadowRoot。参考 Liquid Glass 的 nativeNav，在 ready 后查找目标，并在 reconcile 中针对新增菜单和已移除宿主恢复。保留 Codeforces 的选中、悬停、焦点和层叠关系。夜间修复对动态节点增量处理，protectedSurfaces 可声明已由主题负责的区域。检查题库、博客的二级菜单、等级色、评测结果和公式。
@@ -62,4 +62,4 @@ html[data-cfds-theme="example"][data-cfds-night] {
 
 滚动出视区、减少动态效果、强制色彩、低配设备和缺少 SVG 支持时保留对应降级路径。不要在页面 CSS 中写入本地照片数据或文件名。unmount 断开视区及尺寸观察器，中止光照与镜头，删除辅助样式、属性和背景。deactivate 还需移除页级资源、媒体查询监听和缓存。dispose 处理主题所有剩余资源，重复调用清理应安全。
 
-提交前按[测试指南](TESTING.md)验证连续切换、保存与取消、浅深互换、设置关闭后重开、上传失败、动态移除、标签页恢复，以及三主题的同机截图。
+提交前按[测试指南](TESTING.md)验证连续切换、保存与取消、浅深互换、设置关闭后重开、上传失败、动态移除、标签页恢复，以及四主题的同机截图。
