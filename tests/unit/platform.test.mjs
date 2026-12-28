@@ -44,6 +44,7 @@ it('Luogu supports both payloads and mismatches', () => {
     }).hasZh,
   ).toBe(true);
   expect(() => parseLuoguPayload('CF1B', { status: 200, data })).toThrow();
+  expect(() => parseLuoguPayload('CF4A', { status: 418, template: 'error' })).toThrow();
   expect(parseLuoguPayload('CF4A', { status: 404 }).exists).toBe(false);
 });
 it.each([

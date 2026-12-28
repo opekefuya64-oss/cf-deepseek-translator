@@ -5,6 +5,7 @@ import { icons } from './icons';
 import { settings } from './settings';
 import nightStyles from './night.css';
 import page from './styles.css';
+import site from './site.css';
 import common from './controls.css';
 import toolbar from './toolbar.css';
 import preferences from './settings.css';
@@ -109,7 +110,7 @@ function mount(host: HTMLElement, el: HTMLElement, kind: SurfaceKind) {
 export const antigravityTheme: Theme = {
   id: 'antigravity',
   name: 'Antigravity',
-  styles: page + icons,
+  styles: page + site + icons,
   nightStyles,
   mount,
   unmount: remove,

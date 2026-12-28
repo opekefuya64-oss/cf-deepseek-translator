@@ -20,6 +20,10 @@ export function fetchLuoguStatus(pid: string) {
             resolve({ exists: false, hasZh: false });
             return;
           }
+          if ([403, 418, 429].includes(response.status)) {
+            reject(new Error('洛谷限制匿名查询（HTTP ' + response.status + '）'));
+            return;
+          }
           if (response.status !== 200) {
             reject(new Error('洛谷检测失败（HTTP ' + response.status + '）'));
             return;

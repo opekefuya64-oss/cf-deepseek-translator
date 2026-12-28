@@ -94,8 +94,29 @@
 .toolbar .luogu-btn.missing {
   border: 0;
 }
-.toolbar .luogu-btn.retry {
-  color: var(--cfds-danger);
+.toolbar .luogu-fallback {
+  order: -1;
+  border-radius: 10px;
+  background: var(--cfds-raised);
+  gap: 0;
+}
+.toolbar .luogu-fallback .luogu-link {
+  color: var(--cfds-accent-text);
+  padding-right: 5px;
+}
+.toolbar .luogu-fallback button.recheck {
+  --icon: var(--ag-retry);
+  --glyph: '';
+  font-size: 0;
+  gap: 0;
+  width: 30px;
+  padding: 0;
+  justify-content: center;
+  color: var(--cfds-muted);
+}
+.toolbar .luogu-fallback button.recheck::before {
+  width: 15px;
+  height: 15px;
 }
 .toolbar .ide-btn {
   margin-left: 12px;
@@ -242,7 +263,7 @@
 }
 @container (max-width:565px) {
   .toolbar .actions [data-copy],
-  .toolbar .actions :is(.luogu-btn, .luogu-link) {
+  .toolbar .actions > :is(.luogu-btn, .luogu-link, .luogu-fallback) {
     order: 5;
     font-size: 12px;
     gap: 5px;
@@ -286,7 +307,7 @@
   .toolbar[data-phase='busy'] .status:not(:empty) {
     font-size: 12px;
   }
-  .toolbar .actions :is(.luogu-btn, .luogu-link) {
+  .toolbar .actions > :is(.luogu-btn, .luogu-link, .luogu-fallback) {
     order: 6;
     margin-left: auto;
   }

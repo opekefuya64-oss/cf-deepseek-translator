@@ -11,7 +11,8 @@ const fixture = (name) => readFileSync('tests/fixtures/' + name + '.html', 'utf8
 export const problem = '/problemset/problem/4/A';
 export const archive = fixture('archive');
 export const statement = fixture('problem');
-function setup({ values, session }) {
+function setup({ values, session, luoguStatus }) {
+  window.luoguStatus = luoguStatus;
   const stats = (window.stats = {
     scans: 0,
     callbacks: 0,
@@ -117,7 +118,7 @@ function setup({ values, session }) {
       throw Error('unexpected request');
     if (luogu) {
       stats.luogu++;
-      queueMicrotask(() => o.onload({ status: 404 }));
+      queueMicrotask(() => o.onload({ status: window.luoguStatus }));
       return { abort() {} };
     }
     stats.translations++;
@@ -151,6 +152,7 @@ export async function open(
     content = path === problem ? statement : archive,
     values = {},
     session = {},
+    luoguStatus = 404,
     source = script,
     context,
   } = {},
@@ -196,7 +198,7 @@ export async function open(
       '(' +
       setup.toString() +
       ')(' +
-      JSON.stringify({ values, session }) +
+      JSON.stringify({ values, session, luoguStatus }) +
       ');\n' +
       source +
       '\n;window.stats.early=performance.now()-window.start;document.addEventListener("DOMContentLoaded",()=>{stats.init=performance.now()-stats.ready;stats.total=performance.now()-window.start})',

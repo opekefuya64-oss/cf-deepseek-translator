@@ -50,7 +50,8 @@
 }
 .top-right select {
   padding: 8px 12px;
-  max-width: 205px;
+  max-width: clamp(205px, 18vw, 296px);
+  text-overflow: ellipsis;
   border: none;
   background: var(--cfds-raised);
   cursor: pointer;
@@ -130,6 +131,21 @@
   padding: 24px;
   line-height: 1.78;
   overscroll-behavior: contain;
+}
+.statement-scroll img:not(.MathJax img, .emoji) {
+  border-radius: 10px;
+  filter: var(--ag-illustration, none);
+  &:is(:hover, :active) {
+    filter: none;
+  }
+}
+.statement-scroll math {
+  font-family: 'Cambria Math', math;
+  font-size: 1.1em;
+}
+.statement-scroll .property-title {
+  display: inline;
+  margin-right: 4px;
 }
 .statement-scroll .header,
 .statement-scroll .cfds-full > div > div:has(> .cfds-main-title) {

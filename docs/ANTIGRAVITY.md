@@ -1,10 +1,23 @@
-# Antigravity · 2.1.0 设计与验收
+# Antigravity · 2.1.2 设计与验收
+
+## 2.1.2 实测与限制
+
+在 Windows Chrome 的篡改猴中更新了原脚本，刷新 [Codeforces 2305H](https://codeforces.com/problemset/problem/2305/H) 后验证了以下项目。
+
+- **题面**　浅色和夜间模式下检查了两级导航、搜索框、题面变更提示、工具栏及右侧比赛卡片。夜间二级菜单的矩形灰底已消失。夜间题图降低亮度，悬停恢复。退出 IDE 后打开设置并取消，最终恢复浅色 Antigravity。
+- **公式**　Chrome 无障碍树中原题和分屏各有 56 个数学表达式。按顺序提取每个表达式的文本，56 组均相同。目视抽查了首段、工具集合与输入约束中的下标、指数和不等式，未见重影。退出分屏后原题仍有 56 个表达式。文本比对不代表逐像素相同。
+- **洛谷**　匿名请求测试收到 HTTP 418，篡改猴自动检测和手动重试在本机均报告连接失败。2.1.1 实测点击直达链接可以打开 [CF2305H](https://www.luogu.com.cn/problem/CF2305H) 题目描述。2.1.2 确认同一链接和重试按钮均存在。自动检测在此环境仍不可用，无有效响应时不缓存为未收录。
+- **自动化**　`npm run check` 通过类型、静态检查、74 项单元测试、打包校验与离线浏览器测试。新增用例覆盖延迟插入公式、原文保留、模拟 418 后手动重试、昼夜导航和多种宽度的侧栏。未调用真实付费翻译、在线运行或提交代码。
+
+### 本次实现
+
+站点布局规则集中在 `src/themes/antigravity/site.css`，限定于 Antigravity。IDE 仅在题面副本中提取 MathJax 提供的 MathML，保留原页面。打开时若检测到待排版内容，仅观察当前题面，合并 120 毫秒内的变化，15 秒后停止观察，关闭分屏时清理。网络很慢且排版超过这个窗口时，可在页面公式加载完成后重新进入 IDE。
 
 ## 升级与切换
 
 在「设置 → 界面风格」选择 Antigravity 即可预览。新版将主题选择、粗体与边框预览放在「外观」，连接信息在「翻译与模型」，音频在「评测音效」。编辑器字号仍在 IDE 顶部调整。关闭或按 Esc 撤销预览，点保存才写入选择。切到其他主题时会立即恢复对应设置界面。
 
-| 存储值 | 2.1.0 显示 | 升级行为 |
+| 存储值 | 2.1.2 显示 | 升级行为 |
 |---|---|---|
 | classic、未设置、未知值 | 经典 | 使用 2.0.0 的 Antigravity 外观 |
 | antigravity | Antigravity | 直接使用新版 |
@@ -34,7 +47,7 @@
 
 开源参考包括 [Material Web](https://github.com/material-components/material-web)、[Material Design Icons](https://github.com/google/material-design-icons)、[React Bits](https://github.com/DavidHDev/react-bits)、[Magic UI](https://github.com/magicuidesign/magicui)、[Motion](https://github.com/motiondivision/motion)、[tsParticles](https://github.com/tsparticles/tsparticles)。研究了开关、圆角图标、指针衰减、边缘光带、弹性和帧调度。实现均为本项目原生代码，未引入第三方组件、库、图标文件或品牌素材。
 
-## 实测记录
+## 2.1.0 历史实测记录
 
 环境为 Windows、Node 24.14.0、Chrome 159.0.8154.113。打包后单脚本 868,134 字节，导入 ZIP 510,610 字节。相对 2.0.0 的脚本增加 52,668 字节。
 
@@ -51,7 +64,7 @@
 
 同版本重复截图按零像素差验收。Chrome 默认渲染下 25 组中 24 组完全一致，包含新版 Antigravity 的全部 8 组。Liquid Glass 浅色设置页有 1 个像素的单通道色值差 1 级，未通过严格比较。使用软件光栅化重新采集基线并重复测试，25 组全部一致。两次均未放宽阈值。
 
-### 未验证与已知限制
+### 2.1.0 当时的限制
 
 - 访问 Codeforces 真实题面得到 HTTP 403 安全验证。截图和端到端测试为真实浏览器渲染的合成题面、模拟 GM 与拦截请求。未使用真实密钥、调用付费翻译、在线自测、提交、报名或执行真实账号评测。未在真实 Tampermonkey 中覆盖安装。
 - 无头双标签测试没有产生原生隐藏事件。使用合成 visibilitychange 验证暂停逻辑，未实测系统休眠和真实后台资源占用。平板为触控模拟，输入法为组合事件测试，未接入物理平板或逐一测试实际输入法。公式覆盖静态 MathML 和模拟 MathJax 结构，未验证线上重排时序。

@@ -6,6 +6,95 @@ export async function antigravity(browser) {
     'cfds.uiTheme': 'antigravity',
     'cfds.ide.draft.v1': { [problem]: { code: 'print(7)', lang: '31' } },
   };
+  const mathFrame =
+    '<span class="MathJax_Preview"></span><span class="MathJax"><nobr aria-hidden="true">visible-x</nobr><span class="MJX_Assistive_MathML"><math><msup><mi>x</mi><mn>2</mn></msup></math></span></span><script type="math/tex">x^2</script>';
+  const original = statement.replace(
+    'Given',
+    () => mathFrame + '<span class="MathJax"><nobr>fallback-y</nobr></span> Given',
+  );
+  const probe = await open(browser, { values, content: original, luoguStatus: 418 });
+  const lp = probe.page;
+  await lp.waitForFunction(() => !!find('.luogu-fallback'));
+  assert.equal(await probe.val('.luogu-fallback a', 'href'), 'https://www.luogu.com.cn/problem/CF4A');
+  assert.match(await probe.val('.luogu-fallback button', 'title'), /418/);
+  assert.equal(await lp.evaluate(() => db['cfds.luogu.v1']), undefined);
+  await lp.evaluate(() => {
+    window.luoguStatus = 404;
+  });
+  await probe.click('.luogu-fallback button');
+  await lp.waitForFunction(() => !!find('.luogu-btn.missing'));
+  assert.equal(await lp.evaluate(() => stats.luogu), 2);
+  await probe.click('.ide-btn');
+  const verify = await lp.evaluate(() => {
+    const pane = find('.statement-scroll');
+    return [
+      pane.querySelectorAll('math msup').length,
+      pane.querySelectorAll('.MJX_Assistive_MathML,script').length,
+      pane.textContent.includes('visible-x'),
+      pane.textContent.includes('fallback-y'),
+      document.querySelectorAll('.problem-statement .MJX_Assistive_MathML').length,
+    ];
+  });
+  assert.deepEqual(verify, [2, 0, false, true, 1]);
+  await lp.evaluate(() => {
+    const p = document.createElement('p');
+    p.innerHTML =
+      '<span class="MathJax"><nobr>late-z</nobr><span class="MJX_Assistive_MathML"><math><mi>z</mi></math></span></span><script type="math/tex">z</script>';
+    document.querySelector('.problem-statement').append(p);
+  });
+  await lp.waitForFunction(() => find('.statement-scroll').querySelectorAll('math').length === 3);
+  assert.equal(await lp.evaluate(() => find('.statement-scroll').textContent.includes('late-z')), false);
+  await probe.click('[data-exit]');
+  await probe.click('.cfds-night-toggle');
+  await lp.evaluate(() => {
+    const page = document.querySelector('#pageContent');
+    const menu = document.querySelector('.second-level-menu');
+    const style = document.createElement('style');
+    style.textContent =
+      '.second-level-menu{position:absolute;top:-12px;left:7px}.second-level-menu-list{overflow:hidden;height:29px}.second-level-menu-list li a{float:left;top:1px;margin:auto 8px}.content-with-sidebar{margin-right:308px}';
+    document.head.append(style);
+    const shell = document.createElement('div');
+    const side = document.createElement('div');
+    side.id = 'sidebar';
+    side.innerHTML = '<div class="sidebox roundbox"><div class="caption">Practice</div></div>';
+    page.before(shell);
+    shell.append(side, page);
+    page.classList.add('content-with-sidebar');
+    page.prepend(menu);
+    menu.querySelector('li').className = 'current selectedLava';
+    const lava = document.createElement('li');
+    lava.className = 'backLava';
+    menu.querySelector('ul').prepend(lava);
+  });
+  for (const width of [1366, 820, 390]) {
+    await lp.setViewportSize({ width, height: 820 });
+    const layout = await lp.evaluate(() => {
+      const menu = document.querySelector('.second-level-menu');
+      const selected = menu.querySelector('.selectedLava a');
+      const side = document.querySelector('#sidebar');
+      return [
+        getComputedStyle(menu).backgroundColor,
+        getComputedStyle(menu.querySelector('ul')).backgroundColor,
+        getComputedStyle(selected).backgroundColor,
+        getComputedStyle(menu.querySelector('.backLava')).visibility,
+        menu.getBoundingClientRect().bottom <=
+          document.querySelector('[data-cfds-ag=problem]').getBoundingClientRect().top + 1,
+        innerWidth > 980 ||
+          side.getBoundingClientRect().top >=
+            document.querySelector('#pageContent').getBoundingClientRect().bottom - 1,
+      ];
+    });
+    assert.deepEqual(layout, [
+      'rgba(0, 0, 0, 0)',
+      'rgba(0, 0, 0, 0)',
+      'rgb(39, 61, 96)',
+      'hidden',
+      true,
+      true,
+    ]);
+  }
+  await probe.close();
+  console.log('PASS MathJax v2 single rendering, original preserved, Luogu 418 link and manual retry');
   const { page, click, val, close } = await open(browser, {
     values,
     content: statement.replace(

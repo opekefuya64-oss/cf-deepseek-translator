@@ -30,6 +30,8 @@
     .statement-scroll .input-output-copier,.statement-scroll [data-cfds-v1].cfds-toolbar{display:none!important}
     .statement-scroll img{max-width:100%;height:auto}
     .statement-scroll math,.statement-scroll mjx-container{color:inherit}
+    .statement-scroll math[display="block"]{max-width:100%;overflow-x:auto;padding-block:4px}
+    .statement-scroll :is(.MJX_Assistive_MathML,mjx-assistive-mml,.katex-mathml){position:absolute!important;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
     .splitter{width:5px;cursor:col-resize;background:transparent;flex-shrink:0;position:relative}
     .splitter::after{content:"";position:absolute;inset:0 2px;background:transparent;transition:background-color .15s}
     .splitter:hover::after,.splitter.dragging::after{background:var(--cfds-accent-border,#679b92)}

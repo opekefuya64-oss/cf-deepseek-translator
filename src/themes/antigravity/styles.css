@@ -72,44 +72,6 @@ html[data-cfds-theme='antigravity'] {
       background-color: var(--cfds-page) !important;
       min-width: 0 !important;
     }
-    & :is(body, #body) :is(.menu-box, .menu-list-container, .second-level-menu, .second-level-menu-list) {
-      background: var(--cfds-page) !important;
-      border-color: var(--cfds-border) !important;
-      box-shadow: none;
-      font-family: var(--cfds-font);
-    }
-    & .menu-box {
-      border-width: 1px 0;
-      border-radius: 0;
-    }
-    & :is(.menu-list, .second-level-menu-list) a:not(.rated-user) {
-      font: 550 14px/1.5 var(--cfds-font);
-      color: var(--cfds-muted) !important;
-      text-decoration: none;
-    }
-    & :is(.menu-list, .second-level-menu-list) :is(.current, .selected, .active, .selectedLava) a,
-    & :is(.menu-list, .second-level-menu-list) a:hover {
-      color: var(--cfds-focus) !important;
-    }
-    & .second-level-menu-list a {
-      background: none !important;
-      line-height: 20px !important;
-      height: auto;
-    }
-    & .second-level-menu-list > .backLava {
-      opacity: 0;
-      pointer-events: none;
-    }
-    & .second-level-menu-list :is(.selected, .selectedLava, .current, .active) a {
-      box-shadow: inset 0 -2px var(--cfds-focus);
-      padding-bottom: 4px;
-    }
-    & #sidebar .roundbox {
-      border: 1px solid var(--cfds-border);
-      border-radius: var(--cfds-card-radius);
-      background: var(--cfds-panel);
-      font-family: var(--cfds-font);
-    }
     & [data-cfds-ag='problem'] {
       position: sticky;
       top: max(8px, env(safe-area-inset-top));
@@ -314,16 +276,6 @@ html[data-cfds-theme='antigravity'] {
       }
       & #body > * {
         min-width: 0;
-      }
-      & :is(.menu-list, .second-level-menu-list) {
-        display: flex;
-        flex-wrap: wrap;
-        height: auto;
-        gap: 8px 12px;
-        padding-inline: 4px;
-      }
-      & .menu-box {
-        height: auto;
       }
     }
   }

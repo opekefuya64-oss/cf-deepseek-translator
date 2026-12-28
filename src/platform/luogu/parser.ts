@@ -24,7 +24,8 @@ function hasLuoguText(block?: Article) {
 }
 export function parseLuoguPayload(pid: string, payload: Payload): LuoguStatus {
   if (!payload || typeof payload !== 'object') throw new Error('洛谷返回了无法识别的响应');
-  if (payload.status === 404 || payload.template === 'error') return { exists: false, hasZh: false };
+  if (payload.status === 404) return { exists: false, hasZh: false };
+  if (payload.template === 'error') throw new Error('洛谷未返回题目信息');
   const problem = payload.data?.problem;
   if (
     payload.status !== 200 ||

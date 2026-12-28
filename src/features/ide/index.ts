@@ -95,10 +95,67 @@ export function createIde(theme: SurfacePort, isSettingsOpen: () => boolean) {
         clone
           .querySelectorAll('[' + own + '],.input-output-copier,.source-copier')
           .forEach((el) => el.remove());
+        // Site CSS hides the accessibility copy. It does not cross the shadow boundary.
+        // Move the native subtree only within our clone, preserving MathML and its attributes.
+        for (const frame of clone.querySelectorAll('.MathJax, .MathJax_CHTML, .MathJax_SVG')) {
+          const math = frame.querySelector('.MJX_Assistive_MathML math');
+          if (math?.childElementCount) {
+            if (frame.closest('.MathJax_Display, .MathJax_SVG_Display'))
+              math.setAttribute('display', 'block');
+            frame.replaceWith(math);
+          }
+        }
+        // An early IDE open can catch v2 after it replaced the source with a TeX script
+        // but before it inserted the visual frame. Keep text available during that gap.
+        for (const script of clone.querySelectorAll('script[type^="math/tex"]')) {
+          if (
+            !script.previousElementSibling?.matches(
+              'math,.MathJax,.MathJax_CHTML,.MathJax_SVG,.MathJax_Display,.MathJax_SVG_Display',
+            )
+          ) {
+            script.replaceWith(make('code', script.textContent));
+          }
+        }
+        clone.querySelectorAll('script, .MathJax_Preview').forEach((node) => node.remove());
         stmtScroll.append(clone);
       }
     };
     renderStatement();
+
+    // Listen only while opening a problem that is still being typeset.
+    if (
+      statement.textContent.includes('$$$') ||
+      (statement.querySelector('script[type^="math/tex"]') &&
+        !statement.querySelector('.MJX_Assistive_MathML math'))
+    ) {
+      let pending = 0;
+      const lateMath = new MutationObserver((records) => {
+        if (
+          !records.some((r) =>
+            Array.from(r.addedNodes).some(
+              (n) =>
+                n instanceof Element &&
+                (n.matches('.MathJax, .MJX_Assistive_MathML, math') ||
+                  n.querySelector('.MathJax, .MJX_Assistive_MathML, math')),
+            ),
+          )
+        )
+          return;
+        clearTimeout(pending);
+        pending = window.setTimeout(() => {
+          if (showTranslated || scope.signal.aborted) return;
+          const top = stmtScroll.scrollTop;
+          renderStatement();
+          stmtScroll.scrollTop = top;
+        }, 120);
+      });
+      scope.observe(lateMath, statement, { childList: true, subtree: true });
+      const expiry = window.setTimeout(() => lateMath.disconnect(), 15000);
+      scope.defer(() => {
+        clearTimeout(expiry);
+        clearTimeout(pending);
+      });
+    }
 
     // Keep the reader as the only owner of the request, including when it started before the IDE opened.
     const feedback = make('div', null, 'translation-feedback');

@@ -1,5 +1,6 @@
 // Original 24-unit paths. Masks survive label updates and async node replacement.
 const paths = {
+  search: 'M17 10A7 7 0 1 1 3 10A7 7 0 1 1 17 10M15 15L21 21',
   star: 'M12 1C13.8 8.5 15.5 10.2 23 12C15.5 13.8 13.8 15.5 12 23C10.2 15.5 8.5 13.8 1 12C8.5 10.2 10.2 8.5 12 1Z',
   copy: 'M10 8H18Q21 8 21 11V19Q21 22 18 22H10Q7 22 7 19V11Q7 8 10 8ZM3 16V5Q3 2 6 2H15',
   settings:

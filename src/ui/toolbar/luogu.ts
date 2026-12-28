@@ -10,7 +10,8 @@ export function luoguProblemControl(problem: Problem) {
   const url = luoguProblemUrl(pid);
   const makeChecking = () => {
     const el = button('洛谷…', 'luogu-btn');
-    el.disabled = true;
+    el.setAttribute('aria-disabled', 'true');
+    el.tabIndex = -1;
     el.title = '正在检查洛谷是否收录 ' + pid;
     return el;
   };
@@ -36,20 +37,27 @@ export function luoguProblemControl(problem: Problem) {
     return el;
   };
   const makeFailed = (message: string) => {
-    const el = button('洛谷失败', 'luogu-btn retry');
-    el.title = (message || '检测失败') + '（点击重试，目标：' + url + '）';
-    el.setAttribute('aria-label', '洛谷检测失败，点击重试');
-    el.addEventListener('click', () => check(true));
-    return el;
+    // A rejected anonymous lookup says nothing about the actual problem page.
+    const group = make('span', null, 'luogu-fallback');
+    const link = make('a', '洛谷', 'luogu-link');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.title = '直接打开洛谷 ' + pid + '（收录和译文状态未知）';
+    link.setAttribute('aria-label', link.title);
+    const retry = button('重试', 'luogu-btn recheck');
+    retry.title = message + '，点击重新检测 ' + pid;
+    retry.setAttribute('aria-label', retry.title);
+    retry.addEventListener('click', () => check(true));
+    group.append(link, retry);
+    return group;
   };
   let current: HTMLElement = makeChecking();
   function replace(next: HTMLElement) {
-    const refocus =
-      current.matches(':focus-visible') ||
-      current === (current.getRootNode() as Document | ShadowRoot).activeElement;
+    const refocus = current.matches(':focus-within');
     current.replaceWith(next);
     current = next;
-    if (refocus) current.focus();
+    if (refocus) (next.querySelector('button') || next).focus();
   }
   async function check(force = false) {
     if (!force) {
